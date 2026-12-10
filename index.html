@@ -1,176 +1,292 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tractor Seva - Multi Owner App</title>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17603a">
+<title>Tractor Seva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<style>*{font-family:Inter,sans-serif}.card{box-shadow:0 4px 20px rgba(0,0,0,.06)}@media print{.no-print{display:none!important}}</style>
-</head><body class="bg-[#EEF2FF] pb-24 md:pb-0">
+<style>
+:root{--g:#17603a;--ink:#15221a;--bg:#f0f4ed;--ln:#dde5d8;--rd:#b42318}
+body{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.card{background:#fff;border:1px solid var(--ln);border-radius:18px}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--g);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.o{background:#fff;color:var(--ink);border:1px solid var(--ln)}.btn.r{background:var(--rd)}.btn.s{min-height:38px;padding:0 12px;font-size:13px;border-radius:11px}
+.btn:disabled{opacity:.5}
+.inp{width:100%;min-height:48px;border:1.5px solid var(--ln);border-radius:14px;padding:0 14px;background:#fff;font-size:15px}
+.inp:focus,.btn:focus-visible,.chip:focus-visible{outline:3px solid #8fd1a8;border-color:var(--g)}
+.chip{padding:7px 13px;border-radius:99px;border:1px solid var(--ln);background:#fff;font-size:13px;font-weight:600}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#bn .nv.on{background:none;color:var(--g);border:0}
+.tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;display:inline-block}
+.lbl{font-size:12px;font-weight:700;color:#5b6b60;margin-bottom:4px;display:block}
+.modal{position:fixed;inset:0;background:rgba(10,20,14,.6);z-index:60;overflow:auto;padding:12px}.modal>div{margin:auto}
+@media print{body *{visibility:hidden}.pa,.pa *{visibility:visible}.pa{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}
+</style></head>
+<body>
 
-<!-- LOGIN SCREEN -->
-<div id="loginScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 flex items-center justify-center p-4">
-<div class="bg-white rounded-[28px] w-full max-w-md p-6 md:p-8 shadow-2xl">
-<div class="text-center"><div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-4xl shadow-lg">🚜</div>
-<h1 class="text-[26px] font-extrabold mt-4">Tractor Seva</h1><p class="text-[12px] text-slate-500">Multi-Owner Tractor Khata • Live Cloud</p>
-<div class="mt-3 inline-flex gap-1 bg-slate-100 rounded-full p-1 text-[11px] font-bold"><button onclick="setLangLogin('hindi')" id="btnHi" class="px-3 py-1.5 rounded-full bg-slate-900 text-white">हिन्दी</button><button onclick="setLangLogin('english')" id="btnEn" class="px-3 py-1.5 rounded-full">English</button></div>
-</div>
-<div class="mt-6 space-y-3">
-<label class="block"><span class="text-[12px] font-bold" data-i18n="ownerMobile">Owner Mobile Number *</span><input id="loginMobile" type="tel" maxlength="10" placeholder="10 Digit Mobile" class="w-full mt-1 border-2 rounded-2xl px-4 py-3 text-[15px] font-bold outline-none focus:border-emerald-500"></label>
-<label class="block"><span class="text-[12px] font-bold" data-i18n="ownerName">Owner Ka Naam *</span><input id="loginName" placeholder="Apna Naam Likhein" class="w-full mt-1 border-2 rounded-2xl px-4 py-3 text-sm outline-none focus:border-emerald-500"></label>
-<label class="block"><span class="text-[12px] font-bold" data-i18n="tractorName">Tractor Ka Naam</span><input id="loginTractor" placeholder="Jaise - Mahindra 575 / UP32..." class="w-full mt-1 border-2 rounded-2xl px-4 py-3 text-sm outline-none focus:border-emerald-500"></label>
-<label class="block"><span class="text-[12px] font-bold" data-i18n="ownerPin">4-Digit PIN *</span><input id="loginPin" type="password" maxlength="4" inputmode="numeric" placeholder="••••" class="w-full mt-1 border-2 rounded-2xl px-4 py-3 text-[18px] font-extrabold tracking-[10px] text-center outline-none focus:border-emerald-500"></label>
-<label class="block"><span class="text-[12px] font-bold" data-i18n="ownerVillage">Gaon / Shahar</span><input id="loginVillage" placeholder="Gaon Ka Naam" class="w-full mt-1 border-2 rounded-2xl px-4 py-3 text-sm outline-none focus:border-emerald-500"></label>
-</div>
-<button onclick="doLogin()" class="w-full mt-5 bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-[16px] shadow-lg" data-i18n="loginBtn">🔐 LOGIN / REGISTER KAREIN</button>
-<p class="text-center text-[11px] text-slate-400 mt-3 leading-relaxed" data-i18n="loginNote">Pehli baar Mobile dalne par naya Khata ban jayega.<br>Dobara wahi Mobile + PIN dalne par wahi Khata khulega.<br>Har Owner ka data 100% Alag rahega.</p>
-<div class="mt-4 bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] text-amber-800"><b>🔒 Privacy:</b> <span data-i18n="privacyNote">Aapka data sirf aapke Mobile Number wale folder me save hoga. Dusra Owner aapka data nahi dekh sakta.</span></div>
-</div>
-</div>
-
-<!-- MAIN APP -->
-<div id="mainApp" class="hidden">
-<div class="no-print sticky top-0 z-30 bg-white/95 border-b"><div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center gap-2"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-2xl">🚜</div><div><h1 class="font-extrabold text-[18px] leading-none">Tractor Seva</h1><p class="text-[11px] text-slate-500"><span id="headerOwnerName">Tractor Seva</span> • <span id="dbDot" class="text-amber-600 font-bold">● Connecting...</span></p><p class="text-[10px] text-emerald-600 font-bold" id="headerOwnerId">Owner: </p></div></div>
-<div class="flex gap-2 items-center">
-<select id="langSelect" onchange="changeLang(this.value)" class="text-xs font-bold bg-slate-900 text-white px-3 py-2 rounded-full outline-none cursor-pointer">
-<option value="hindi">🇮🇳 हिन्दी</option><option value="english">🇬🇧 English</option><option value="punjabi">ਪੰਜਾਬੀ</option><option value="marathi">मराठी</option><option value="bengali">বাংলা</option><option value="tamil">தமிழ்</option><option value="telugu">తెలుగు</option><option value="kannada">ಕನ್ನಡ</option><option value="gujarati">ગુજરાતી</option><option value="malayalam">മലയാളം</option><option value="odia">ଓଡ଼ିଆ</option><option value="urdu">اردو</option>
-</select>
-<button onclick="doLogout()" class="text-xs bg-red-600 text-white px-3 py-2 rounded-full font-bold">Logout</button>
+<!-- LOGIN -->
+<div id="login" class="fixed inset-0 z-[100] overflow-auto" style="background:linear-gradient(160deg,#0f4a2b,#17603a 55%,#2d7a4f)"><div class="min-h-full flex items-center justify-center p-4"><div class="card w-full max-w-sm p-6">
+<div class="flex justify-between items-start"><div><div class="text-4xl">🚜</div><h1 class="text-2xl font-extrabold mt-2">Tractor Seva</h1><p class="text-sm text-slate-500" data-i18n="tag"></p></div><div class="flex gap-1"><button class="chip" onclick="changeLang('hi')">हिं</button><button class="chip" onclick="changeLang('en')">EN</button></div></div>
+<div class="mt-5 space-y-3">
+<label class="block"><span class="lbl" data-i18n="mobile"></span><input id="lm" class="inp font-bold" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel"></label>
+<label class="block"><span class="lbl" data-i18n="pin"></span><input id="lp" class="inp text-center text-xl font-extrabold tracking-[10px]" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></label>
+<div id="regBox" class="hidden space-y-3 border-t pt-3"><p class="text-sm font-bold text-emerald-800" data-i18n="newAcc"></p>
+<label class="block"><span class="lbl" data-i18n="oname"></span><input id="ln" class="inp"></label>
+<label class="block"><span class="lbl" data-i18n="tname"></span><input id="ltr" class="inp"></label>
+<label class="block"><span class="lbl" data-i18n="village"></span><input id="lv" class="inp"></label></div></div>
+<button id="lb" class="btn w-full mt-4 text-base" onclick="doLogin()" data-i18n="cont"></button>
+<p class="text-xs text-slate-500 mt-3 leading-relaxed" data-i18n="note"></p>
 </div></div></div>
 
-<div class="max-w-6xl mx-auto px-4 py-5 space-y-5">
-<div id="liveBanner" class="hidden no-print rounded-3xl bg-gradient-to-r from-red-600 to-orange-600 text-white p-5 flex justify-between items-center"><div><p class="text-xs" data-i18n="liveRunning">🔴 LIVE WORK RUNNING</p><p id="liveClient" class="font-bold text-lg">Client</p><p id="liveWorkType" class="text-sm">Rotavator</p></div><div class="text-right"><p id="liveTimer" class="text-3xl font-extrabold">00:00:00</p><p id="liveAmt" class="font-bold">₹0</p></div></div>
+<!-- APP -->
+<div id="app" class="hidden">
+<header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b"><div class="max-w-5xl mx-auto px-4 h-14 flex items-center gap-3">
+<div class="text-2xl">🚜</div><div class="min-w-0 flex-1"><p id="hn" class="font-extrabold leading-tight truncate"></p><p class="text-[11px]"><span id="dot" class="text-amber-600 font-bold">● …</span></p></div>
+<nav id="dn" class="max-md:hidden flex gap-1"></nav>
+<button class="chip" onclick="changeLang(L==='hi'?'en':'hi')" id="lg" aria-label="Language"></button>
+<button class="btn o s" onclick="showPage('set')" aria-label="Settings">⚙️</button></div></header>
 
-<div id="page-dashboard" class="page space-y-5">
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-<div class="card bg-white rounded-3xl p-4"><p class="text-[11px] text-slate-500" data-i18n="todayWorks">TODAY WORKS</p><p id="kTodayWorks" class="text-[28px] font-extrabold">0</p></div>
-<div class="card bg-white rounded-3xl p-4"><p class="text-[11px] text-slate-500" data-i18n="todayTime">TODAY TIME</p><p id="kTodayTime" class="text-[28px] font-extrabold">0m</p></div>
-<div class="card bg-emerald-600 text-white rounded-3xl p-4"><p class="text-[11px]" data-i18n="todayEarning">TODAY EARNING</p><p id="kTodayEarn" class="text-[28px] font-extrabold">₹0</p></div>
-<div class="card bg-slate-900 text-white rounded-3xl p-4"><p class="text-[11px]" data-i18n="totalPending">TOTAL PENDING</p><p id="kTotalPending" class="text-[28px] font-extrabold text-red-300">₹0</p></div>
-</div>
-<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 card bg-white rounded-3xl p-5"><h3 class="font-bold" data-i18n="quickActions">Quick Actions</h3><div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
-<button onclick="showPage('start')" class="bg-emerald-600 text-white rounded-2xl p-4 text-left"><p class="text-2xl">▶️</p><p class="font-bold text-sm" data-i18n="startWork">Start Work</p></button>
-<button onclick="showPage('clients')" class="bg-indigo-600 text-white rounded-2xl p-4 text-left"><p class="text-2xl">👥</p><p class="font-bold text-sm" data-i18n="clients">Clients</p></button>
-<button onclick="showPage('works')" class="bg-amber-500 text-white rounded-2xl p-4 text-left"><p class="text-2xl">📋</p><p class="font-bold text-sm" data-i18n="allWorks">All Works</p></button>
-<button onclick="showPage('reports')" class="bg-slate-900 text-white rounded-2xl p-4 text-left"><p class="text-2xl">📈</p><p class="font-bold text-sm" data-i18n="reports">Reports</p></button>
-</div></div><div class="card bg-white rounded-3xl p-5"><h3 class="font-bold" data-i18n="topUdhaar">⚠️ Top Pending</h3><div id="pendingList" class="mt-3 space-y-2 text-sm"></div></div></div>
-<div class="card bg-white rounded-3xl overflow-hidden"><div class="p-5 font-bold" data-i18n="recentWorks">Recent Works</div><table class="w-full text-sm"><thead class="bg-slate-50 text-[11px]"><tr><th class="p-3 text-left" data-i18n="client">CLIENT</th><th class="p-3" data-i18n="work">WORK</th><th class="p-3" data-i18n="time">TIME</th><th class="p-3" data-i18n="amount">AMOUNT</th><th class="p-3" data-i18n="status">STATUS</th></tr></thead><tbody id="recentWorks"></tbody></table></div>
-</div>
+<div id="live" class="hidden no-print max-w-5xl mx-auto px-4 pt-3"><button onclick="showPage('start')" class="w-full rounded-2xl text-white p-4 flex justify-between items-center text-left" style="background:var(--rd)"><span><span class="text-xs font-bold" data-i18n="live"></span><br><b id="lc" class="text-lg"></b></span><span class="text-right"><b id="lt2" class="text-2xl block">00:00:00</b><b id="la"></b></span></button></div>
 
-<div id="page-start" class="page hidden"><div class="card bg-white rounded-3xl p-5 space-y-4 max-w-3xl mx-auto">
-<h2 class="text-xl font-extrabold" data-i18n="startNewWork">▶️ Start New Work</h2>
-<div class="grid md:grid-cols-2 gap-3"><input id="cName" placeholder="Client Name *" class="border rounded-2xl px-4 py-3 text-sm"><input id="cMobile" placeholder="Mobile Number *" class="border rounded-2xl px-4 py-3 text-sm"><input id="cVillage" placeholder="Village Name *" class="border rounded-2xl px-4 py-3 text-sm"><input id="cFather" placeholder="Father / Nick Name" class="border rounded-2xl px-4 py-3 text-sm"></div>
-<div class="flex gap-2"><input id="searchMobile" placeholder="Search old client by Mobile..." class="flex-1 border rounded-2xl px-4 py-3 text-sm"><button onclick="findClient()" class="bg-slate-900 text-white px-5 rounded-2xl text-sm font-bold" data-i18n="search">Search</button></div>
-<div id="foundBox" class="hidden bg-emerald-50 border rounded-2xl p-3 text-sm"></div>
-<div class="grid md:grid-cols-3 gap-3"><select id="wType" class="border rounded-2xl px-4 py-3 text-sm"><option>Rotavator</option><option>Ploughing / Jutai</option><option>Cultivator</option><option>Harrow / Tiller</option><option>Levelling</option><option>Sowing / Buwai</option><option>Harvesting / Katai</option><option>Trolley / Transport</option><option>Water Tanker</option><option>Other Work</option></select><select id="rateMode" class="border rounded-2xl px-4 py-3 text-sm"><option value="perMinute">Per Minute</option><option value="perHour">Per Hour</option><option value="perBigha">Per Bigha</option></select><input id="wRate" type="number" value="12" class="border rounded-2xl px-4 py-3 text-sm"></div>
-<div class="grid grid-cols-2 gap-3"><input id="wBigha" type="number" value="1" class="border rounded-2xl px-4 py-3 text-sm"><input id="wNotes" placeholder="Driver / Khet Location" class="border rounded-2xl px-4 py-3 text-sm"></div>
-<div id="startBox"><button onclick="startWork()" class="w-full bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-lg" data-i18n="startNow">▶️ START WORK NOW</button></div>
-<div id="runningBox" class="hidden bg-slate-900 text-white rounded-3xl p-6 text-center space-y-3"><p id="runTimer" class="text-5xl font-extrabold">00:00:00</p><p id="runAmt" class="text-2xl font-bold text-emerald-400">₹0</p><div class="flex gap-2 justify-center"><button onclick="togglePause()" id="pauseBtn" class="bg-amber-500 px-6 py-2.5 rounded-xl font-bold" data-i18n="pause">⏸️ Pause</button><button onclick="openEnd()" class="bg-red-600 px-6 py-2.5 rounded-xl font-bold" data-i18n="endWork">⏹️ END WORK</button></div></div>
-</div></div>
+<main class="max-w-5xl mx-auto px-4 py-4 pb-28 md:pb-8">
+<section id="p-dash" class="page space-y-4">
+<div id="kp" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+<button class="btn w-full text-lg" onclick="showPage('start')">▶️ <span data-i18n="startW"></span></button>
+<div class="grid md:grid-cols-2 gap-4"><div class="card p-4"><h3 class="font-extrabold mb-2" data-i18n="topP"></h3><div id="pl" class="space-y-2"></div></div><div class="card p-4"><h3 class="font-extrabold mb-2" data-i18n="recent"></h3><div id="rw" class="space-y-2"></div></div></div>
+</section>
 
-<div id="page-clients" class="page hidden space-y-4"><h2 class="text-xl font-extrabold" data-i18n="clientsKhata">👥 Clients Khata</h2><input id="clientSearch" oninput="renderClients()" placeholder="🔍 Search by Name / Mobile / Village..." class="w-full bg-white border rounded-2xl px-4 py-3 text-sm"><div id="clientsGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-3"></div></div>
-<div id="page-works" class="page hidden space-y-4"><h2 class="text-xl font-extrabold" data-i18n="allWorks">📋 All Works</h2><div class="flex flex-wrap gap-2"><input type="date" id="workDateFilter" onchange="renderWorks()" class="bg-white border rounded-xl px-3 py-2 text-sm"><select id="workStatusFilter" onchange="renderWorks()" class="bg-white border rounded-xl px-3 py-2 text-sm"><option value="all">All</option><option value="PAID">Paid</option><option value="PENDING">Pending</option></select><input id="workSearch" oninput="renderWorks()" placeholder="Search..." class="flex-1 bg-white border rounded-xl px-4 py-2 text-sm"></div><div class="card bg-white rounded-3xl overflow-auto"><table class="w-full text-sm"><thead class="bg-slate-50 text-[11px]"><tr><th class="p-3 text-left" data-i18n="date">DATE</th><th class="p-3 text-left" data-i18n="client">CLIENT</th><th class="p-3" data-i18n="work">WORK</th><th class="p-3" data-i18n="time">TIME</th><th class="p-3" data-i18n="total">TOTAL</th><th class="p-3" data-i18n="paid">PAID</th><th class="p-3" data-i18n="pending">PENDING</th><th class="p-3" data-i18n="action">ACTION</th></tr></thead><tbody id="worksTable"></tbody></table></div></div>
-<div id="page-reports" class="page hidden space-y-4"><h2 class="text-xl font-extrabold" data-i18n="reports">📈 Reports</h2><div class="grid grid-cols-2 lg:grid-cols-4 gap-3"><div class="bg-white rounded-3xl p-4 card"><p class="text-[11px]" data-i18n="monthEarning">MONTH EARNING</p><p id="rMonthEarn" class="text-xl font-extrabold">₹0</p></div><div class="bg-white rounded-3xl p-4 card"><p class="text-[11px]" data-i18n="monthExpense">MONTH EXPENSE</p><p id="rMonthExp" class="text-xl font-extrabold text-red-600">₹0</p></div><div class="bg-white rounded-3xl p-4 card"><p class="text-[11px]" data-i18n="netProfit">NET PROFIT</p><p id="rNet" class="text-xl font-extrabold text-emerald-600">₹0</p></div><div class="bg-white rounded-3xl p-4 card"><p class="text-[11px]" data-i18n="totalUdhaar">TOTAL PENDING</p><p id="rUdhaar" class="text-xl font-extrabold">₹0</p></div></div><div class="card bg-white rounded-3xl p-5"><h3 class="font-bold mb-3" data-i18n="addExpense">⛽ Add Expense - Diesel / Repair</h3><div class="grid md:grid-cols-4 gap-2"><select id="expType" class="border rounded-xl px-3 py-2 text-sm"><option>Diesel</option><option>Repair</option><option>Oil</option><option>Driver Salary</option><option>Other</option></select><input id="expAmt" type="number" placeholder="Amount ₹" class="border rounded-xl px-3 py-2 text-sm"><input id="expNote" placeholder="Note" class="border rounded-xl px-3 py-2 text-sm"><button onclick="addExpense()" class="bg-slate-900 text-white rounded-xl text-sm font-bold" data-i18n="add">Add</button></div><div id="expList" class="mt-3 space-y-1 text-sm"></div></div></div>
+<section id="p-start" class="page hidden max-w-2xl mx-auto space-y-4">
+<div id="startForm" class="space-y-4">
+<div class="card p-4 space-y-3">
+<div id="sugWrap"><input id="cq" class="inp" oninput="rSug()" autocomplete="off" data-ph="searchC"><div id="sug" class="mt-3 space-y-2"></div></div>
+<div id="selBox" class="hidden rounded-2xl p-3" style="background:#e5f1e9;border:1px solid #bfdcc9"></div>
+<div id="newBox" class="hidden space-y-3"><div class="flex justify-between items-center"><b data-i18n="newC"></b><button class="btn o s" onclick="clearSel()">✕</button></div>
+<input id="nName" class="inp" data-ph="cName"><input id="nMobile" class="inp" type="tel" inputmode="numeric" maxlength="10" data-ph="cMob"><div class="grid grid-cols-2 gap-3"><input id="nVillage" class="inp" data-ph="village"><input id="nFather" class="inp" data-ph="cFat"></div></div>
+</div>
+<div class="card p-4 space-y-3">
+<div class="grid grid-cols-2 gap-3"><label><span class="lbl" data-i18n="wType"></span><select id="wType" class="inp" onchange="rateCtx()"></select></label><label><span class="lbl" data-i18n="mode"></span><select id="rateMode" class="inp" onchange="rateCtx()"></select></label></div>
+<div class="grid grid-cols-2 gap-3"><label><span class="lbl" data-i18n="rate"></span><input id="wRate" class="inp font-bold" type="number" inputmode="decimal" min="0"></label><label id="bighaW" class="hidden"><span class="lbl" data-i18n="bigha"></span><input id="wBigha" class="inp" type="number" inputmode="decimal" min="0" value="1"></label></div>
+<input id="wNotes" class="inp" data-ph="notes">
+</div>
+<button class="btn w-full text-lg" style="min-height:58px" onclick="startWork()">▶️ <span data-i18n="startN"></span></button>
+</div>
+<div id="runBox" class="hidden rounded-3xl p-6 text-center space-y-3 text-white" style="background:var(--ink)"><p id="rcn" class="font-bold"></p><p id="rt" class="text-5xl font-extrabold tabular-nums">00:00:00</p><p id="ra" class="text-3xl font-extrabold text-emerald-300"></p>
+<div class="grid grid-cols-2 gap-3"><button id="pb" class="btn" style="background:#c98a00" onclick="togglePause()"></button><button class="btn r" onclick="openEnd()">⏹️ <span data-i18n="endW"></span></button></div></div>
+</section>
 
-<div id="page-settings" class="page hidden max-w-2xl mx-auto space-y-4"><h2 class="text-xl font-extrabold" data-i18n="settings">⚙️ Settings</h2>
-<div class="card bg-white rounded-3xl p-5 space-y-3"><h3 class="font-bold" data-i18n="selectLang">🌐 Select Language</h3><div class="grid grid-cols-3 gap-2">
-<button onclick="changeLang('hindi')" class="border rounded-xl py-3 font-bold text-sm">🇮🇳 हिन्दी</button><button onclick="changeLang('english')" class="border rounded-xl py-3 font-bold text-sm">🇬🇧 English</button><button onclick="changeLang('punjabi')" class="border rounded-xl py-3 font-bold text-sm">ਪੰਜਾਬੀ</button>
-<button onclick="changeLang('marathi')" class="border rounded-xl py-3 font-bold text-sm">मराठी</button><button onclick="changeLang('bengali')" class="border rounded-xl py-3 font-bold text-sm">বাংলা</button><button onclick="changeLang('tamil')" class="border rounded-xl py-3 font-bold text-sm">தமிழ்</button>
-<button onclick="changeLang('telugu')" class="border rounded-xl py-3 font-bold text-sm">తెలుగు</button><button onclick="changeLang('kannada')" class="border rounded-xl py-3 font-bold text-sm">ಕನ್ನಡ</button><button onclick="changeLang('gujarati')" class="border rounded-xl py-3 font-bold text-sm">ગુજરાતી</button>
-<button onclick="changeLang('malayalam')" class="border rounded-xl py-3 font-bold text-sm">മലയാളം</button><button onclick="changeLang('odia')" class="border rounded-xl py-3 font-bold text-sm">ଓଡ଼ିଆ</button><button onclick="changeLang('urdu')" class="border rounded-xl py-3 font-bold text-sm">اردو</button>
-</div></div>
-<div class="bg-emerald-50 border rounded-3xl p-4 text-sm"><b>✅ Realtime Database Connected - fruit-hub-portal</b><p class="text-xs" id="ownerPathInfo">Path: tractorApp / Owner Mobile /</p><p class="text-xs">Har Owner ka data alag folder me hai.</p></div>
-<div class="card bg-white rounded-3xl p-5 space-y-3"><input id="sOwner" placeholder="Owner Name" class="w-full border rounded-xl px-4 py-2.5 text-sm"><input id="sTractor" placeholder="Tractor Name" class="w-full border rounded-xl px-4 py-2.5 text-sm"><input id="sPhone" placeholder="Mobile" class="w-full border rounded-xl px-4 py-2.5 text-sm"><button onclick="saveSettings()" class="bg-slate-900 text-white px-5 py-2 rounded-xl text-sm" data-i18n="save">Save Settings</button><button onclick="doLogout()" class="w-full bg-red-600 text-white py-3 rounded-xl font-bold text-sm">🚪 Logout - Dusra Owner Login Kare</button></div></div>
+<section id="p-clients" class="page hidden space-y-3"><input id="cs" class="inp" oninput="rClients()" data-ph="sClients">
+<div class="flex gap-2"><button class="chip on" id="cf-all" onclick="cFil='all';rClients()" data-i18n="all"></button><button class="chip" id="cf-p" onclick="cFil='p';rClients()" data-i18n="onlyP"></button></div>
+<div id="cg" class="grid md:grid-cols-2 gap-3"></div></section>
+
+<section id="p-works" class="page hidden space-y-3"><div class="flex gap-2"><input id="ws" class="inp flex-1" oninput="wLim=40;rWorks()" data-ph="sWorks"><input id="wd" type="date" class="inp" style="width:150px" onchange="wLim=40;rWorks()"></div>
+<div class="flex gap-2"><button class="chip on" id="wf-all" onclick="wFil='all';wLim=40;rWorks()" data-i18n="all"></button><button class="chip" id="wf-p" onclick="wFil='p';wLim=40;rWorks()" data-i18n="onlyP"></button><button class="chip" id="wf-d" onclick="wFil='d';wLim=40;rWorks()" data-i18n="paid"></button></div>
+<div id="wl" class="grid md:grid-cols-2 gap-3"></div><button id="wm" class="btn o w-full hidden" onclick="wLim+=40;rWorks()" data-i18n="more"></button></section>
+
+<section id="p-reports" class="page hidden space-y-4"><div class="flex items-center gap-2"><input id="rm" type="month" class="inp" style="width:170px" onchange="rReports()"><button class="btn o s ml-auto" onclick="exportCSV()">⬇️ <span data-i18n="csv"></span></button></div>
+<div id="rk" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+<div class="card p-4"><h3 class="font-extrabold mb-3" data-i18n="byWork"></h3><div id="bw" class="space-y-2"></div></div>
+<div class="card p-4 space-y-3"><h3 class="font-extrabold" data-i18n="addE"></h3><div class="grid grid-cols-2 md:grid-cols-4 gap-2"><select id="eT" class="inp"><option>Diesel</option><option>Repair</option><option>Oil</option><option>Driver Salary</option><option>Other</option></select><input id="eA" class="inp" type="number" inputmode="decimal" data-ph="amt"><input id="eN" class="inp" data-ph="note"><button class="btn" onclick="addExp()" data-i18n="add"></button></div><div id="el" class="space-y-1 text-sm"></div></div></section>
+
+<section id="p-set" class="page hidden max-w-xl mx-auto space-y-4"><h2 class="text-xl font-extrabold" data-i18n="set"></h2>
+<div class="card p-4 space-y-3"><input id="sn" class="inp" data-ph="oname"><input id="st" class="inp" data-ph="tname"><input id="sp" class="inp" readonly><button class="btn w-full" onclick="saveSet()" data-i18n="sv"></button></div>
+<div class="card p-4 space-y-3"><h3 class="font-extrabold" data-i18n="chPin"></h3><input id="np" class="inp" type="password" inputmode="numeric" maxlength="4" data-ph="newPin"><button class="btn o w-full" onclick="changePin()" data-i18n="chPin"></button></div>
+<p class="text-xs text-slate-600 px-1" data-i18n="cloud"></p>
+<button class="btn r w-full" onclick="out()">🚪 <span data-i18n="logout"></span></button></section>
+</main>
+<nav id="bn" class="no-print fixed bottom-0 inset-x-0 md:hidden bg-white border-t z-30 grid grid-cols-5" style="padding-bottom:env(safe-area-inset-bottom)"></nav>
+
+<!-- MODALS -->
+<div id="endM" class="modal hidden"><div class="card w-full max-w-md p-5 space-y-3"><div class="flex justify-between"><h3 class="font-extrabold text-lg" data-i18n="fin"></h3><button onclick="closeModal('endM')" aria-label="Close">✕</button></div>
+<div id="endSum" class="rounded-2xl bg-slate-50 p-3 text-sm"></div>
+<label class="block"><span class="lbl" data-i18n="finAmt"></span><input id="fT" class="inp font-extrabold text-lg" type="number" inputmode="decimal" oninput="calcP()"></label>
+<label class="block"><span class="lbl" data-i18n="cPaid"></span><div class="flex gap-2"><input id="fP" class="inp" type="number" inputmode="decimal" oninput="calcP()"><button class="btn o s" style="min-height:48px" onclick="$('fP').value=$('fT').value;calcP()" data-i18n="full"></button><button class="btn o s" style="min-height:48px" onclick="$('fP').value=0;calcP()" data-i18n="none"></button></div></label>
+<div class="grid grid-cols-2 gap-3"><div><span class="lbl" data-i18n="pending"></span><p id="fPend" class="text-2xl font-extrabold text-red-700"></p></div><label><span class="lbl" data-i18n="pmode"></span><select id="fM" class="inp"></select></label></div>
+<button class="btn w-full" onclick="confirmWork()">✅ <span data-i18n="save"></span></button></div></div>
+
+<div id="payM" class="modal hidden"><div class="card w-full max-w-sm p-5 space-y-3"><div class="flex justify-between"><h3 class="font-extrabold text-lg" data-i18n="payT"></h3><button onclick="closeModal('payM')" aria-label="Close">✕</button></div><p id="pWho" class="font-bold"></p><p class="text-sm text-slate-600"><span data-i18n="due"></span>: <b id="pDue" class="text-red-700"></b></p>
+<input id="pA" class="inp text-lg font-extrabold" type="number" inputmode="decimal" data-ph="amt"><select id="pM" class="inp"></select><button class="btn w-full" onclick="payConfirm()">💰 <span data-i18n="recv"></span></button></div></div>
+
+<div id="clientM" class="modal hidden"><div class="card w-full max-w-2xl p-4"><div id="cd" class="pa"></div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4 no-print"><button class="btn" onclick="payOpen(curC)">💰 <span data-i18n="receive"></span></button><button class="btn" style="background:#25a244" onclick="remind(curC)">💬 <span data-i18n="remind"></span></button><button class="btn o" onclick="window.print()">🖨️ <span data-i18n="print"></span></button><button class="btn o" onclick="closeModal('clientM')" data-i18n="close"></button></div></div></div>
+
+<div id="billM" class="modal hidden"><div class="card w-full max-w-md p-5"><div id="bc" class="pa"></div>
+<div class="grid grid-cols-3 gap-2 mt-4 no-print"><button class="btn o" onclick="window.print()">🖨️</button><button class="btn" style="background:#25a244" onclick="shareBill()">💬 <span data-i18n="wa"></span></button><button class="btn o" onclick="closeModal('billM')" data-i18n="close"></button></div></div></div>
 </div>
-<div class="no-print fixed bottom-0 left-0 right-0 md:hidden bg-white border-t z-30"><div class="grid grid-cols-5 text-center text-[10px] py-2"><button onclick="showPage('dashboard')" class="font-bold">📊<br><span data-i18n="home">Home</span></button><button onclick="showPage('start')" class="font-bold text-emerald-600">▶️<br><span data-i18n="start">Start</span></button><button onclick="showPage('clients')" class="font-bold">👥<br><span data-i18n="clients">Clients</span></button><button onclick="showPage('works')" class="font-bold">📋<br><span data-i18n="works">Works</span></button><button onclick="showPage('reports')" class="font-bold">📈<br><span data-i18n="reports">Reports</span></button></div></div>
-<div id="endModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4"><div class="bg-white rounded-3xl w-full max-w-lg p-6 space-y-4"><div class="flex justify-between"><h3 class="font-extrabold text-lg" data-i18n="workFinished">⏹️ Work Finished</h3><button onclick="closeModal('endModal')">✕</button></div><div id="endSummary" class="bg-slate-50 rounded-2xl p-4 text-sm"></div><div class="grid grid-cols-2 gap-3"><label class="text-xs"><span data-i18n="total">Total</span> ₹<input id="fTotal" readonly class="w-full mt-1 bg-slate-100 border rounded-xl px-3 py-2 font-bold"></label><label class="text-xs"><span data-i18n="customerPaid">Customer Paid</span> ₹<input id="fPaid" type="number" value="0" oninput="calcPending()" class="w-full mt-1 border rounded-xl px-3 py-2"></label></div><div class="grid grid-cols-2 gap-3"><label class="text-xs"><span data-i18n="pending">Pending</span> ₹<input id="fPending" readonly class="w-full mt-1 bg-red-50 border rounded-xl px-3 py-2 font-bold text-red-600"></label><label class="text-xs">Mode<select id="fMode" class="w-full mt-1 border rounded-xl px-3 py-2"><option>Cash</option><option>UPI</option><option>Bank</option><option>Udhaar</option></select></label></div><button onclick="confirmWork()" class="w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-extrabold" data-i18n="confirmSave">✅ CONFIRM & SAVE</button></div></div>
-<div id="clientModal" class="fixed inset-0 bg-white hidden z-50 overflow-auto p-4"><div id="clientDetail" class="max-w-3xl mx-auto"></div><div class="max-w-3xl mx-auto grid grid-cols-3 gap-2 mt-4 no-print"><button onclick="window.print()" class="bg-slate-900 text-white py-3 rounded-xl text-sm font-bold" data-i18n="print">🖨️ Print</button><button onclick="shareClientWA()" class="bg-[#25D366] text-white py-3 rounded-xl text-sm font-bold">💬 WhatsApp</button><button onclick="closeModal('clientModal')" class="bg-white border py-3 rounded-xl text-sm font-bold" data-i18n="close">Close</button></div></div>
-<div id="billModal" class="fixed inset-0 bg-white hidden z-50 overflow-auto p-6"><div id="billContent" class="max-w-2xl mx-auto"></div><div class="max-w-2xl mx-auto grid grid-cols-3 gap-2 mt-4 no-print"><button onclick="window.print()" class="bg-slate-900 text-white py-3 rounded-xl font-bold text-sm" data-i18n="pdf">🖨️ PDF</button><button onclick="shareBillWA()" class="bg-[#25D366] text-white py-3 rounded-xl font-bold text-sm">💬 WhatsApp</button><button onclick="closeModal('billModal')" class="bg-white border py-3 rounded-xl font-bold text-sm" data-i18n="close">Close</button></div></div>
-</div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[200] text-white text-sm font-bold px-4 py-3 rounded-2xl shadow-lg max-w-[90vw] text-center"></div>
 
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyAw3e0vyvECQrVyMzwCuScJ6MXG0iI0WMA",
-  authDomain: "fruit-hub-portal.firebaseapp.com",
-  databaseURL: "https://fruit-hub-portal-default-rtdb.firebaseio.com",
-  projectId: "fruit-hub-portal",
-  storageBucket: "fruit-hub-portal.firebasestorage.app",
-  messagingSenderId: "124900629070",
-  appId: "1:124900629070:web:bca0272754c57525d5c11f"
-};
-firebase.initializeApp(firebaseConfig);
+firebase.initializeApp({apiKey:"AIzaSyAw3e0vyvECQrVyMzwCuScJ6MXG0iI0WMA",authDomain:"fruit-hub-portal.firebaseapp.com",databaseURL:"https://fruit-hub-portal-default-rtdb.firebaseio.com",projectId:"fruit-hub-portal",storageBucket:"fruit-hub-portal.firebasestorage.app",messagingSenderId:"124900629070",appId:"1:124900629070:web:bca0272754c57525d5c11f"});
 const db=firebase.database();
-const APP_NAME="Tractor Seva";
-const LANGS={
-english:{liveKhata:"Live Khata",liveRunning:"🔴 LIVE WORK RUNNING",todayWorks:"TODAY WORKS",todayTime:"TODAY TIME",todayEarning:"TODAY EARNING",totalPending:"TOTAL PENDING",quickActions:"Quick Actions",startWork:"Start Work",clients:"Clients",allWorks:"All Works",reports:"Reports",topUdhaar:"⚠️ Top Pending",recentWorks:"Recent Works",client:"CLIENT",work:"WORK",time:"TIME",amount:"AMOUNT",status:"STATUS",startNewWork:"▶️ Start New Work",search:"Search",startNow:"▶️ START WORK NOW",pause:"⏸️ Pause",endWork:"⏹️ END WORK",clientsKhata:"👥 Clients Khata",date:"DATE",total:"TOTAL",paid:"PAID",pending:"PENDING",action:"ACTION",monthEarning:"MONTH EARNING",monthExpense:"MONTH EXPENSE",netProfit:"NET PROFIT",totalUdhaar:"TOTAL PENDING",addExpense:"⛽ Add Expense",add:"Add",workWise:"Work Wise Earning",settings:"⚙️ Settings",selectLang:"🌐 Select Language",save:"Save Settings",home:"Home",start:"Start",works:"Works",workFinished:"⏹️ Work Finished",customerPaid:"Customer Paid",confirmSave:"✅ CONFIRM & SAVE",print:"🖨️ Print",close:"Close",pdf:"🖨️ PDF",ownerMobile:"Owner Mobile Number *",ownerName:"Owner Name *",tractorName:"Tractor Name",ownerPin:"4-Digit PIN *",ownerVillage:"Village / City",loginBtn:"🔐 LOGIN / REGISTER",loginNote:"First time will create new Khata. Same Mobile + PIN will open same Khata. Each Owner data is separate.",privacyNote:"Your data will be saved only in your Mobile Number folder. Other Owner cannot see your data."},
-hindi:{liveKhata:"लाइव खाता",liveRunning:"🔴 लाइव काम चल रहा है",todayWorks:"आज के काम",todayTime:"आज का समय",todayEarning:"आज की कमाई",totalPending:"कुल बकाया",quickActions:"त्वरित कार्य",startWork:"काम शुरू करें",clients:"ग्राहक",allWorks:"सभी काम",reports:"रिपोर्ट",topUdhaar:"⚠️ सबसे अधिक बकाया",recentWorks:"हाल के काम",client:"ग्राहक",work:"काम",time:"समय",amount:"राशि",status:"स्थिति",startNewWork:"▶️ नया काम शुरू करें",search:"खोजें",startNow:"▶️ काम अभी शुरू करें",pause:"⏸️ विराम",endWork:"⏹️ काम समाप्त",clientsKhata:"👥 ग्राहक खाता",date:"तिथि",total:"कुल",paid:"भुगतान",pending:"बकाया",action:"कार्रवाई",monthEarning:"मासिक कमाई",monthExpense:"मासिक व्यय",netProfit:"शुद्ध लाभ",totalUdhaar:"कुल बकाया",addExpense:"⛽ व्यय जोड़ें",add:"जोड़ें",workWise:"काम अनुसार कमाई",settings:"⚙️ सेटिंग्स",selectLang:"🌐 भाषा चुनें",save:"सहेजें",home:"मुख्य पृष्ठ",start:"प्रारंभ",works:"काम",workFinished:"⏹️ काम समाप्त",customerPaid:"ग्राहक द्वारा भुगतान",confirmSave:"✅ पुष्टि करें और सहेजें",print:"🖨️ मुद्रण",close:"बंद करें",pdf:"🖨️ पीडीएफ",ownerMobile:"मालिक का मोबाइल नंबर *",ownerName:"मालिक का नाम *",tractorName:"ट्रैक्टर का नाम",ownerPin:"4-अंकीय पिन *",ownerVillage:"गांव / शहर",loginBtn:"🔐 लॉगिन / पंजीकरण करें",loginNote:"पहली बार मोबाइल डालने पर नया खाता बनेगा। वही मोबाइल + पिन डालने पर वही खाता खुलेगा। हर मालिक का डेटा अलग रहेगा।",privacyNote:"आपका डेटा केवल आपके मोबाइल नंबर वाले फोल्डर में सहेजा जाएगा। दूसरा मालिक आपका डेटा नहीं देख सकता।"}
-};
-let currentLang=localStorage.getItem('tractorLang')||'hindi';
-function changeLang(l){currentLang=l;localStorage.setItem('tractorLang',l);try{document.getElementById('langSelect').value=l}catch(e){}let t=LANGS[l]||LANGS.hindi;document.querySelectorAll('[data-i18n]').forEach(el=>{let k=el.getAttribute('data-i18n');if(t[k])el.textContent=t[k]});}
-function setLangLogin(l){changeLang(l);document.getElementById('btnHi').className=l==='hindi'?'px-3 py-1.5 rounded-full bg-slate-900 text-white':'px-3 py-1.5 rounded-full';document.getElementById('btnEn').className=l==='english'?'px-3 py-1.5 rounded-full bg-slate-900 text-white':'px-3 py-1.5 rounded-full';}
-let currentOwner=null, ROOT=null;
-function doLogin(){
-let mobile=document.getElementById('loginMobile').value.trim().replace(/\D/g,'');
-let name=document.getElementById('loginName').value.trim();
-let tractor=document.getElementById('loginTractor').value.trim();
-let pin=document.getElementById('loginPin').value.trim();
-let village=document.getElementById('loginVillage').value.trim();
-if(mobile.length!==10) return alert('कृपया 10 अंकों का सही मोबाइल नंबर डालें');
-if(!name) return alert('कृपया मालिक का नाम डालें');
-if(pin.length!==4) return alert('कृपया 4 अंकों का PIN डालें');
-let ownerId='owner_'+mobile;
-db.ref('owners/'+ownerId).once('value').then(snap=>{
-let existing=snap.val();
-if(existing && existing.pin!==pin){alert('❌ गलत PIN!');return;}
-if(!existing){db.ref('owners/'+ownerId).set({mobile, name, tractor: tractor||'Tractor', village, pin, createdAt: new Date().toISOString()});alert('✅ Naya Khata Ban Gaya! Welcome '+name+' - '+APP_NAME);}
-else{db.ref('owners/'+ownerId).update({name, tractor: tractor||existing.tractor, village: village||existing.village});}
-currentOwner={id:ownerId, mobile, name, tractor: tractor||'Tractor', village};
-localStorage.setItem('tractorOwner', JSON.stringify(currentOwner));localStorage.setItem('tractorPin', pin);openApp();
-});
-}
-function doLogout(){if(confirm('Logout karna hai?')){localStorage.removeItem('tractorOwner');localStorage.removeItem('tractorPin');location.reload();}}
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),day=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const n10=m=>String(m||'').replace(/\D/g,'').slice(-10),fmt=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const fT=s=>pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
+const T={en:{tag:'Digital khata for tractor owners',mobile:'Mobile number',pin:'4-digit PIN',cont:'Continue',note:'Returning owner? Just mobile + PIN. A new number creates your private account.',newAcc:'New number: create your account',oname:'Owner name',tname:'Tractor name',village:'Village / city',badM:'Enter a valid 10-digit mobile number',badP:'Enter your 4-digit PIN',wrongP:'Wrong PIN',lock:'Too many wrong tries. Try again in a few minutes.',needN:'Enter owner name',home:'Home',start:'Start',clients:'Clients',works:'Works',reports:'Reports',kW:'Works today',kT:'Time today',kE:'Earned today',kP:'Total pending',startW:'Start work',topP:'Top pending',recent:'Recent works',noW:'No works yet',clear:'No pending. All clear!',searchC:'Search client: name, mobile or village',recentC:'Recent clients',newC:'Add new client',change:'Change',cName:'Client name',cMob:'Client mobile (10 digits)',cFat:'Father / nick name',wType:'Work type',mode:'Rate type',rate:'Rate ₹',bigha:'Bigha',notes:'Driver / field location',perMin:'Per minute',perHr:'Per hour',perB:'Per bigha',startN:'Start work now',pause:'⏸️ Pause',resume:'▶️ Resume',endW:'End work',min:'min',pending:'Pending',paid:'Paid',total:'Total',receive:'Receive',due:'Due',sClients:'Search name / mobile / village',all:'All',onlyP:'Pending',sWorks:'Search client, work, village',more:'Show more',noC:'No clients found',khata:'Khata',call:'Call',remind:'Remind',print:'Print',close:'Close',wa:'WhatsApp',fin:'Work finished',finAmt:'Total ₹ (edit to give discount)',cPaid:'Customer paid ₹',full:'Full',none:'None',pmode:'Payment mode',save:'Confirm & save',payT:'Receive payment',amt:'Amount ₹',recv:'Receive payment',earn:'Earning',exp:'Expense',net:'Net profit',byWork:'Earning by work',addE:'Add expense',add:'Add',note:'Note',noE:'No expenses',csv:'Export CSV',set:'⚙️ Settings',sv:'Save settings',chPin:'Change PIN',newPin:'New 4-digit PIN',logout:'Logout',cloud:'Private cloud khata. Only your mobile number + PIN can open this data.',live:'🔴 WORK RUNNING',saved:'Saved',delC:'Delete this work? Its pending amount will be removed from the client khata.',bill:'Bill',billNo:'Bill no',date:'Date',work:'Work',rt:'Rate',time:'Time',badAmt:'Enter a valid amount',selC:'Select or add a client first',needNM:'Client name and 10-digit mobile are required',badRate:'Enter a rate',running:'A work is already running',sameMob:'This mobile is saved as "{n}". Update the name?',offline:'Offline',online:'Live',lo:'Logout?',pinOk:'PIN changed',welcome:'Account created. Welcome!',er:'Something went wrong. Check internet and retry.',cash:'Cash',upi:'UPI',bank:'Bank',udhaar:'Udhaar (credit)'},
+hi:{tag:'ट्रैक्टर मालिकों का डिजिटल खाता',mobile:'मोबाइल नंबर',pin:'4 अंकों का पिन',cont:'आगे बढ़ें',note:'पुराने मालिक: सिर्फ मोबाइल + पिन। नया नंबर डालने पर आपका निजी खाता बनेगा।',newAcc:'नया नंबर: अपना खाता बनाएं',oname:'मालिक का नाम',tname:'ट्रैक्टर का नाम',village:'गांव / शहर',badM:'सही 10 अंकों का मोबाइल नंबर डालें',badP:'4 अंकों का पिन डालें',wrongP:'गलत पिन',lock:'बहुत गलत कोशिशें। कुछ मिनट बाद फिर करें।',needN:'मालिक का नाम डालें',home:'होम',start:'शुरू',clients:'ग्राहक',works:'काम',reports:'रिपोर्ट',kW:'आज के काम',kT:'आज का समय',kE:'आज की कमाई',kP:'कुल बकाया',startW:'काम शुरू करें',topP:'सबसे ज़्यादा बकाया',recent:'हाल के काम',noW:'अभी कोई काम नहीं',clear:'कोई बकाया नहीं!',searchC:'ग्राहक खोजें: नाम, मोबाइल या गांव',recentC:'हाल के ग्राहक',newC:'नया ग्राहक जोड़ें',change:'बदलें',cName:'ग्राहक का नाम',cMob:'ग्राहक का मोबाइल (10 अंक)',cFat:'पिता / उपनाम',wType:'काम का प्रकार',mode:'रेट का प्रकार',rate:'रेट ₹',bigha:'बीघा',notes:'ड्राइवर / खेत की जगह',perMin:'प्रति मिनट',perHr:'प्रति घंटा',perB:'प्रति बीघा',startN:'काम अभी शुरू करें',pause:'⏸️ रोकें',resume:'▶️ चालू करें',endW:'काम खत्म',min:'मिनट',pending:'बकाया',paid:'चुकता',total:'कुल',receive:'पैसे लें',due:'बकाया',sClients:'नाम / मोबाइल / गांव खोजें',all:'सभी',onlyP:'बकाया',sWorks:'ग्राहक, काम, गांव खोजें',more:'और दिखाएं',noC:'कोई ग्राहक नहीं मिला',khata:'खाता',call:'कॉल',remind:'याद दिलाएं',print:'प्रिंट',close:'बंद करें',wa:'व्हाट्सऐप',fin:'काम पूरा हुआ',finAmt:'कुल ₹ (छूट देने के लिए बदलें)',cPaid:'ग्राहक ने दिए ₹',full:'पूरा',none:'कुछ नहीं',pmode:'भुगतान का तरीका',save:'पक्का करें और सेव करें',payT:'पैसे प्राप्त करें',amt:'राशि ₹',recv:'पैसे प्राप्त करें',earn:'कमाई',exp:'खर्च',net:'शुद्ध लाभ',byWork:'काम के अनुसार कमाई',addE:'खर्च जोड़ें',add:'जोड़ें',note:'नोट',noE:'कोई खर्च नहीं',csv:'CSV निकालें',set:'⚙️ सेटिंग्स',sv:'सेटिंग्स सेव करें',chPin:'पिन बदलें',newPin:'नया 4 अंकों का पिन',logout:'लॉगआउट',cloud:'निजी क्लाउड खाता। यह डेटा सिर्फ आपके मोबाइल नंबर + पिन से खुलेगा।',live:'🔴 काम चालू है',saved:'सेव हो गया',delC:'यह काम हटाएं? इसका बकाया ग्राहक के खाते से घट जाएगा।',bill:'बिल',billNo:'बिल नं.',date:'तारीख',work:'काम',rt:'रेट',time:'समय',badAmt:'सही राशि डालें',selC:'पहले ग्राहक चुनें या जोड़ें',needNM:'ग्राहक का नाम और 10 अंकों का मोबाइल ज़रूरी है',badRate:'रेट डालें',running:'एक काम पहले से चालू है',sameMob:'यह नंबर "{n}" नाम से सेव है। नाम बदलें?',offline:'ऑफलाइन',online:'लाइव',lo:'लॉगआउट करें?',pinOk:'पिन बदल गया',welcome:'खाता बन गया। स्वागत है!',er:'कुछ गड़बड़ हुई। इंटरनेट जांचकर फिर कोशिश करें।',cash:'नकद',upi:'UPI',bank:'बैंक',udhaar:'उधार'}};
+let L=localStorage.getItem('tsl')==='en'?'en':'hi';
+const t=k=>T[L][k]||T.en[k]||k;
+const WT=['Rotavator','Ploughing / Jutai','Cultivator','Harrow / Tiller','Levelling','Sowing / Buwai','Harvesting / Katai','Trolley / Transport','Water Tanker','Other Work'];
+const WH=['रोटावेटर','जुताई','कल्टीवेटर','हैरो / टिलर','लेवलिंग','बुवाई','कटाई','ट्रॉली / ढुलाई','पानी टैंकर','अन्य काम'];
+const wt=k=>{const i=WT.indexOf(k);return L==='hi'&&i>=0?WH[i]:k};
+const DR={perMinute:12,perHour:700,perBigha:500},MODES=[['Cash','cash'],['UPI','upi'],['Bank','bank'],['Udhaar','udhaar']];
+let owner=null,ROOT=null,clients={},works={},expenses={},st={},run=null,cur='dash',selC=null,newM=false,cFil='all',wFil='all',wLim=40,curC=null,lastB=null,payCtx=null,tmo;
+const CL=()=>Object.values(clients).filter(c=>c&&c.id),S=id=>st[id]||{n:0,tot:0,paid:0,due:0,last:''};
+const toast=(m,e)=>{const x=$('toast');x.textContent=m;x.style.background=e?'#b42318':'#15221a';x.classList.remove('hidden');clearTimeout(tmo);tmo=setTimeout(()=>x.classList.add('hidden'),2800)};
+const openModal=i=>{$(i).classList.remove('hidden');$(i).classList.add('flex')},closeModal=i=>{$(i).classList.add('hidden');$(i).classList.remove('flex')};
+const wa=(m,x)=>window.open('https://wa.me/91'+n10(m)+'?text='+encodeURIComponent(x),'_blank');
+const dShow=w=>new Date(w.startTime||w.createdAt||Date.now()).toLocaleDateString('en-IN');
+
+/* ---------- language ---------- */
+function changeLang(l){L=l;localStorage.setItem('tsl',l);document.documentElement.lang=l;
+document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
+$('lg').textContent=l==='hi'?'EN':'हिं';buildNav();buildSel();rateCtx(true);showRun();if(owner){head();renderCur();renderSel()}}
+function fill(id,pairs){const e=$(id),v=e.value;e.innerHTML=pairs.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('');if(v)e.value=v}
+function buildSel(){fill('wType',WT.map(k=>[k,wt(k)]));fill('rateMode',[['perMinute',t('perMin')],['perHour',t('perHr')],['perBigha',t('perB')]]);fill('fM',MODES.map(([a,b])=>[a,t(b)]));fill('pM',MODES.map(([a,b])=>[a,t(b)]))}
+function buildNav(){const N=[['dash','🏠','home'],['start','▶️','start'],['clients','👥','clients'],['works','📋','works'],['reports','📈','reports']];
+$('dn').innerHTML=N.map(([p,i,k])=>`<button data-p="${p}" onclick="showPage('${p}')" class="nv chip ${cur===p?'on':''}">${i} ${t(k)}</button>`).join('');
+$('bn').innerHTML=N.map(([p,i,k])=>`<button data-p="${p}" onclick="showPage('${p}')" class="nv py-2 text-[11px] font-bold flex flex-col items-center min-h-[56px] ${cur===p?'on':''}"><span class="text-xl">${i}</span>${t(k)}</button>`).join('')}
+
+/* ---------- login / session ---------- */
+async function hp(m,p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tsv1:'+m+':'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+async function doLogin(){
+const m=n10($('lm').value),p=$('lp').value.trim(),f=JSON.parse(localStorage.getItem('tsf')||'{}');
+if(m.length!==10)return toast(t('badM'),1);if(p.length!==4)return toast(t('badP'),1);if(f.until>Date.now())return toast(t('lock'),1);
+const b=$('lb');b.disabled=true;
+try{const id='owner_'+m,ref=db.ref('owners/'+id),o=(await ref.once('value')).val(),h=await hp(m,p);
+if(!o){if($('regBox').classList.contains('hidden')){$('regBox').classList.remove('hidden');$('ln').focus();return toast(t('newAcc'))}
+const name=$('ln').value.trim();if(!name)return toast(t('needN'),1);
+const rec={mobile:m,name,tractor:$('ltr').value.trim()||'Tractor',village:$('lv').value.trim(),createdAt:new Date().toISOString()};if(h)rec.pinHash=h;else rec.pin=p;
+await ref.set(rec);toast(t('welcome'));owner={id,mobile:m,name,tractor:rec.tractor,village:rec.village,ph:h||p}}
+else{const ok=o.pinHash?o.pinHash===h:o.pin===p;
+if(!ok){const n=(f.n||0)+1;localStorage.setItem('tsf',JSON.stringify(n>=5?{n:0,until:Date.now()+300000}:{n}));return toast(t('wrongP'),1)}
+if(!o.pinHash&&h)ref.update({pinHash:h,pin:null});
+owner={id,mobile:m,name:o.name,tractor:o.tractor||'Tractor',village:o.village||'',ph:h||p}}
+localStorage.removeItem('tsf');saveSess();openApp()}
+catch(e){toast(t('er'),1)}finally{b.disabled=false}}
+const saveSess=()=>localStorage.setItem('ts_sess',JSON.stringify(owner));
+function out(f){if(f===true||confirm(t('lo'))){localStorage.removeItem('ts_sess');location.reload()}}
+const head=()=>{$('hn').textContent=owner.name+' • '+owner.tractor};
+
 function openApp(){
-if(!currentOwner) return;
-document.getElementById('loginScreen').classList.add('hidden');
-document.getElementById('mainApp').classList.remove('hidden');
-document.getElementById('headerOwnerName').textContent=currentOwner.name+' • '+currentOwner.tractor;
-document.getElementById('headerOwnerId').textContent='Owner: '+currentOwner.mobile+' • Private Khata';
-document.getElementById('ownerPathInfo').textContent='Path: tractorApp / '+currentOwner.mobile+' / - Sirf Aapka Data';
-document.getElementById('sOwner').value=currentOwner.name;
-document.getElementById('sTractor').value=currentOwner.tractor;
-document.getElementById('sPhone').value=currentOwner.mobile;
-ROOT=db.ref('tractorApp/'+currentOwner.mobile);
-attachListeners();changeLang(currentLang);showPage('dashboard');
-}
-function attachListeners(){
-if(!ROOT) return;
-ROOT.child('clients').on('value',s=>{clients=s.val()||{};renderDash();renderClients()});
-ROOT.child('works').on('value',s=>{works=s.val()||{};renderDash();renderWorks()});
-ROOT.child('expenses').on('value',s=>{expenses=s.val()||{};renderReports()});
-ROOT.child('settings').on('value',s=>{let v=s.val();if(v){document.getElementById('sOwner').value=v.owner||currentOwner.name;document.getElementById('sTractor').value=v.tractor||currentOwner.tractor;document.getElementById('sPhone').value=v.phone||currentOwner.mobile}});
-db.ref('.info/connected').on('value',s=>{document.getElementById('dbDot').textContent=s.val()?'● Live Connected':'● Offline';document.getElementById('dbDot').className=s.val()?'text-emerald-600 font-bold':'text-red-600 font-bold'});
-}
-let clients={},works={},expenses={},currentWork=null,timerInt=null,elapsedSec=0,isPaused=false,lastBill=null,lastClient=null;
-function showPage(p){document.querySelectorAll('.page').forEach(e=>e.classList.add('hidden'));document.getElementById('page-'+p).classList.remove('hidden');if(p==='dashboard')renderDash();if(p==='clients')renderClients();if(p==='works')renderWorks();if(p==='reports')renderReports();window.scrollTo(0,0)}
-function openModal(id){document.getElementById(id).classList.remove('hidden');document.getElementById(id).classList.add('flex')}function closeModal(id){document.getElementById(id).classList.add('hidden');document.getElementById(id).classList.remove('flex')}
-function fmt(n){return '₹'+(parseInt(n)||0).toLocaleString('en-IN')}
-function fmtTime(s){let h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
-function findClient(){let m=document.getElementById('searchMobile').value.trim();if(!m)return alert('Mobile enter karo');let f=Object.values(clients).find(c=>c.mobile===m);if(f){document.getElementById('cName').value=f.name;document.getElementById('cMobile').value=f.mobile;document.getElementById('cVillage').value=f.village;document.getElementById('foundBox').classList.remove('hidden');document.getElementById('foundBox').innerHTML='✅ Old Client: <b>'+f.name+'</b> - '+f.village+' - Due: '+fmt(f.totalDue||0)}else alert('New Client')}
-function startWork(){let name=document.getElementById('cName').value.trim(),mobile=document.getElementById('cMobile').value.trim(),village=document.getElementById('cVillage').value.trim();if(!name||!mobile)return alert('Name & Mobile zaroori hai');let type=document.getElementById('wType').value,mode=document.getElementById('rateMode').value,rate=parseFloat(document.getElementById('wRate').value)||0,bigha=parseFloat(document.getElementById('wBigha').value)||1;let clientId='c_'+mobile;ROOT.child('clients/'+clientId).set({id:clientId,name,mobile,village,father:document.getElementById('cFather').value,totalDue:clients[clientId]?clients[clientId].totalDue||0:0,createdAt:new Date().toISOString(),ownerId:currentOwner.mobile});currentWork={clientId,clientName:name,mobile,village,workType:type,rateMode:mode,rate,bigha,notes:document.getElementById('wNotes').value,startTime:new Date().toISOString(),startDisplay:new Date().toLocaleString('en-IN'),ownerId:currentOwner.mobile,ownerName:currentOwner.name};elapsedSec=0;isPaused=false;document.getElementById('startBox').classList.add('hidden');document.getElementById('runningBox').classList.remove('hidden');document.getElementById('liveBanner').classList.remove('hidden');document.getElementById('liveClient').textContent=name+' - '+village;document.getElementById('liveWorkType').textContent=type;clearInterval(timerInt);timerInt=setInterval(()=>{if(!isPaused){elapsedSec++;let amt=mode==='perMinute'?elapsedSec/60*rate:mode==='perHour'?elapsedSec/3600*rate:rate*bigha;let t=fmtTime(elapsedSec);document.getElementById('runTimer').textContent=t;document.getElementById('liveTimer').textContent=t;document.getElementById('runAmt').textContent=fmt(Math.round(amt));document.getElementById('liveAmt').textContent=fmt(Math.round(amt))}},1000)}
-function togglePause(){isPaused=!isPaused;document.getElementById('pauseBtn').textContent=isPaused?'▶️ Resume':'⏸️ Pause'}
-function openEnd(){if(!currentWork)return;let mode=currentWork.rateMode,rate=currentWork.rate,totalMin=Math.max(1,Math.round(elapsedSec/60));let total=mode==='perMinute'?totalMin*rate:mode==='perHour'?Math.round(totalMin/60*rate):rate*currentWork.bigha;currentWork.totalMinutes=totalMin;currentWork.totalAmount=Math.round(total);currentWork.endTime=new Date().toISOString();openModal('endModal');document.getElementById('endSummary').innerHTML=`<p><b>${currentWork.clientName}</b> - ${currentWork.village} (${currentWork.mobile})</p><p>Work: <b>${currentWork.workType}</b> | Rate: ₹${rate} / ${mode}</p><p>Start: ${currentWork.startDisplay} | End: ${new Date().toLocaleString('en-IN')}</p><p>Total Time: <b>${totalMin} Min</b></p><p>Owner: ${currentOwner.name} (${currentOwner.mobile})</p>`;document.getElementById('fTotal').value=Math.round(total);calcPending()}
-function calcPending(){let t=parseFloat(document.getElementById('fTotal').value)||0,p=parseFloat(document.getElementById('fPaid').value)||0;document.getElementById('fPending').value=Math.max(0,t-p)}
-function confirmWork(){let paid=parseFloat(document.getElementById('fPaid').value)||0,pending=Math.max(0,currentWork.totalAmount-paid);let rec={...currentWork,paid,pending,payMode:document.getElementById('fMode').value,status:pending===0?'PAID':'PENDING',confirmed:true,createdAt:new Date().toISOString(),date:new Date().toISOString().split('T')[0]};let key=ROOT.child('works').push().key;ROOT.child('works/'+key).set(rec);ROOT.child('clients/'+rec.clientId+'/totalDue').set(((clients[rec.clientId]||{}).totalDue||0)+pending);lastBill={...rec,id:key};lastClient=rec;clearInterval(timerInt);currentWork=null;document.getElementById('startBox').classList.remove('hidden');document.getElementById('runningBox').classList.add('hidden');document.getElementById('liveBanner').classList.add('hidden');closeModal('endModal');['cName','cMobile','cVillage','cFather','wNotes'].forEach(id=>document.getElementById(id).value='');document.getElementById('fPaid').value=0;showBill(lastBill);alert('✅ Saved in YOUR Khata! Pending: '+fmt(pending))}
-function showBill(r){document.getElementById('billContent').innerHTML=`<div class="border-2 border-slate-900 rounded-3xl p-6"><div class="text-center"><h2 class="text-2xl font-extrabold">🚜 ${APP_NAME}</h2><p class="text-xs text-slate-500">${currentOwner.tractor} • ${currentOwner.name} • ${currentOwner.mobile}</p></div><hr class="my-4"><p>Client: ${r.clientName} - ${r.mobile}</p><p>Village: ${r.village}</p><p>Date: ${new Date(r.startTime).toLocaleDateString('en-IN')} | Work: ${r.workType}</p><p>Total Time: ${r.totalMinutes} Min</p><div class="text-right mt-3"><p>Paid: ${fmt(r.paid)}</p><p class="font-extrabold text-red-600">Pending: ${fmt(r.pending)}</p></div><p class="mt-6 text-[11px] text-center">Thank you! - ${APP_NAME}</p></div>`;openModal('billModal')}
-function shareBillWA(){if(!lastBill)return;let r=lastBill;let t=`*🚜 ${APP_NAME} - Bill*%0AOwner: ${currentOwner.name} (${currentOwner.mobile})%0AClient: ${r.clientName}%0AWork: ${r.workType}%0ATime: ${r.totalMinutes} Min%0ATotal: ${fmt(r.totalAmount)}%0APaid: ${fmt(r.paid)}%0A*Pending: ${fmt(r.pending)}*`;window.open(`https://wa.me/91${r.mobile.replace(/\D/g,'')}?text=${t}`,'_blank')}
-function shareClientWA(){if(!lastClient)return;let t=`*🚜 ${APP_NAME} - Khata*%0AOwner: ${currentOwner.name}%0AClient: ${lastClient.name}%0ATotal Due: ${fmt(lastClient.totalDue||0)}`;window.open(`https://wa.me/91${lastClient.mobile.replace(/\D/g,'')}?text=${t}`,'_blank')}
-function renderDash(){let today=new Date().toISOString().split('T')[0];let tw=Object.values(works).filter(w=>w.date===today);let earn=tw.reduce((s,w)=>s+(w.totalAmount||0),0);let tMin=tw.reduce((s,w)=>s+(w.totalMinutes||0),0);let pend=Object.values(works).reduce((s,w)=>s+(w.pending||0),0);document.getElementById('kTodayWorks').textContent=tw.length;document.getElementById('kTodayTime').textContent=tMin+'m';document.getElementById('kTodayEarn').textContent=fmt(earn);document.getElementById('kTotalPending').textContent=fmt(pend);document.getElementById('recentWorks').innerHTML=Object.values(works).slice(-6).reverse().map(w=>`<tr class="border-t"><td class="p-3 font-semibold">${w.clientName}<p class="text-[11px] text-slate-400">${w.village}</p></td><td class="p-3 text-center">${w.workType}</td><td class="p-3 text-center">${w.totalMinutes} Min</td><td class="p-3 text-center font-bold">${fmt(w.totalAmount)}</td><td class="p-3 text-center"><span class="text-[10px] px-2 py-1 rounded-full ${w.status==='PAID'?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'}">${w.status}</span></td></tr>`).join('')||'<tr><td colspan="5" class="p-4 text-center text-slate-400 text-xs">No works yet</td></tr>';document.getElementById('pendingList').innerHTML=Object.values(clients).filter(c=>(c.totalDue||0)>0).sort((a,b)=>b.totalDue-a.totalDue).slice(0,4).map(c=>`<div class="flex justify-between bg-red-50 rounded-xl p-2"><span>${c.name} - ${c.village}</span><b class="text-red-600">${fmt(c.totalDue)}</b></div>`).join('')||'<p class="text-xs text-slate-400">No pending - All clear!</p>'}
-function renderClients(){let q=(document.getElementById('clientSearch')?.value||'').toLowerCase();let list=Object.values(clients).filter(c=>c.name.toLowerCase().includes(q)||c.mobile.includes(q)||(c.village||'').toLowerCase().includes(q));document.getElementById('clientsGrid').innerHTML=list.map(c=>{let cw=Object.values(works).filter(w=>w.clientId===c.id);let tot=cw.reduce((s,w)=>s+(w.totalAmount||0),0);return `<div class="card bg-white rounded-3xl p-4"><div class="flex justify-between"><div><p class="font-bold">${c.name}</p><p class="text-xs text-slate-500">${c.mobile} • ${c.village}</p></div><span class="text-xs px-2 py-1 rounded-full ${c.totalDue>0?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-700'}">${c.totalDue>0?'Pending '+fmt(c.totalDue):'Clear'}</span></div><div class="grid grid-cols-3 gap-2 mt-3 text-center text-[11px]"><div class="bg-slate-50 rounded-xl p-2">Works<br><b>${cw.length}</b></div><div class="bg-slate-50 rounded-xl p-2">Total<br><b>${fmt(tot)}</b></div><div class="bg-red-50 rounded-xl p-2">Due<br><b>${fmt(c.totalDue||0)}</b></div></div><button onclick="openClient('${c.id}')" class="mt-3 w-full bg-slate-900 text-white py-2 rounded-xl text-xs font-bold">View Full Khata →</button></div>`}).join('')||'<p class="text-sm text-slate-400 text-center py-8">No clients found</p>'}
-function openClient(id){let c=clients[id];if(!c)return;lastClient=c;let cw=Object.entries(works).filter(([k,w])=>w.clientId===id).sort((a,b)=>new Date(b[1].startTime)-new Date(a[1].startTime));let tot=cw.reduce((s,[k,w])=>s+(w.totalAmount||0),0),paid=cw.reduce((s,[k,w])=>s+(w.paid||0),0);document.getElementById('clientDetail').innerHTML=`<div class="bg-slate-900 text-white rounded-3xl p-6"><h2 class="text-2xl font-extrabold">${c.name}</h2><p class="text-sm opacity-80">${c.mobile} • ${c.village}</p><div class="grid grid-cols-3 gap-3 mt-4 text-center"><div class="bg-white/10 rounded-2xl p-3"><p class="text-[11px]">TOTAL</p><p class="font-bold">${fmt(tot)}</p></div><div class="bg-white/10 rounded-2xl p-3"><p class="text-[11px]">PAID</p><p class="font-bold text-emerald-300">${fmt(paid)}</p></div><div class="bg-white/10 rounded-2xl p-3"><p class="text-[11px]">PENDING</p><p class="font-bold text-red-300">${fmt(c.totalDue||0)}</p></div></div></div><div class="mt-4 space-y-2">${cw.map(([k,w])=>`<div class="border rounded-2xl p-4 flex justify-between"><div><p class="font-bold text-sm">${w.workType} - ${new Date(w.startTime).toLocaleDateString('en-IN')}</p><p class="text-xs text-slate-500">${w.totalMinutes} Min</p></div><div class="text-right"><p class="font-bold">${fmt(w.totalAmount)}</p><p class="text-xs">Paid ${fmt(w.paid)} • Pending ${fmt(w.pending)}</p></div></div>`).join('')||'<p class="text-sm text-slate-400 text-center py-6">No works yet</p>'}</div>`;openModal('clientModal')}
-function renderWorks(){let q=(document.getElementById('workSearch')?.value||'').toLowerCase(),df=document.getElementById('workDateFilter')?.value,sf=document.getElementById('workStatusFilter')?.value||'all';let list=Object.entries(works);if(df)list=list.filter(([k,w])=>w.date===df);if(sf!=='all')list=list.filter(([k,w])=>w.status===sf);if(q)list=list.filter(([k,w])=>w.clientName.toLowerCase().includes(q)||w.workType.toLowerCase().includes(q));list=list.sort((a,b)=>new Date(b[1].startTime)-new Date(a[1].startTime));document.getElementById('worksTable').innerHTML=list.map(([k,w])=>`<tr class="border-t"><td class="p-3 text-xs">${new Date(w.startTime).toLocaleDateString('en-IN')}</td><td class="p-3 font-semibold">${w.clientName}<p class="text-[11px] text-slate-400">${w.village}</p></td><td class="p-3 text-center">${w.workType}</td><td class="p-3 text-center">${w.totalMinutes}m</td><td class="p-3 text-center font-bold">${fmt(w.totalAmount)}</td><td class="p-3 text-center">${fmt(w.paid)}</td><td class="p-3 text-center text-red-600 font-bold">${fmt(w.pending)}</td><td class="p-3 text-center"><button onclick="payPending('${k}')" class="text-[11px] bg-emerald-600 text-white px-3 py-1 rounded-full">+ Payment</button></td></tr>`).join('')||'<tr><td colspan="8" class="p-4 text-center text-slate-400 text-xs">No works found</td></tr>'}
-function payPending(key){let w=works[key];if(!w)return;let amt=prompt(`Pending ${fmt(w.pending)}. Kitna mila?`,w.pending);if(amt===null)return;amt=parseFloat(amt)||0;let newPending=Math.max(0,w.pending-amt),newPaid=(w.paid||0)+amt;ROOT.child('works/'+key+'/pending').set(newPending);ROOT.child('works/'+key+'/paid').set(newPaid);ROOT.child('works/'+key+'/status').set(newPending===0?'PAID':'PENDING');ROOT.child('clients/'+w.clientId+'/totalDue').set(Math.max(0,(clients[w.clientId]?.totalDue||0)-amt));alert('✅ Payment Updated!')}
-function addExpense(){let t=document.getElementById('expType').value,a=parseFloat(document.getElementById('expAmt').value)||0;if(!a)return alert('Amount dalo');ROOT.child('expenses').push().set({type:t,amount:a,note:document.getElementById('expNote').value,date:new Date().toISOString().split('T')[0],createdAt:new Date().toISOString(),ownerId:currentOwner.mobile});document.getElementById('expAmt').value='';document.getElementById('expNote').value=''}
-function renderReports(){let m=new Date().toISOString().slice(0,7);let me=Object.values(works).filter(w=>w.date&&w.date.startsWith(m)).reduce((s,w)=>s+(w.totalAmount||0),0);let mx=Object.values(expenses).filter(e=>e.date&&e.date.startsWith(m)).reduce((s,e)=>s+(e.amount||0),0);let pend=Object.values(works).reduce((s,w)=>s+(w.pending||0),0);document.getElementById('rMonthEarn').textContent=fmt(me);document.getElementById('rMonthExp').textContent=fmt(mx);document.getElementById('rNet').textContent=fmt(me-mx);document.getElementById('rUdhaar').textContent=fmt(pend);document.getElementById('expList').innerHTML=Object.values(expenses).slice(-5).reverse().map(e=>`<div class="flex justify-between border-b py-1"><span>${e.type} - ${e.note||''}</span><b>${fmt(e.amount)}</b></div>`).join('')||'<p class="text-xs text-slate-400">No expenses</p>';}
-function saveSettings(){ROOT.child('settings').set({owner:document.getElementById('sOwner').value,tractor:document.getElementById('sTractor').value,phone:document.getElementById('sPhone').value});alert('✅ Settings Saved')}
-function exportCSV(){let csv='Date,Client,Mobile,Village,Work,Minutes,Total,Paid,Pending,Status,Owner\n';Object.values(works).forEach(w=>{csv+=`${w.date},${w.clientName},${w.mobile},${w.village},${w.workType},${w.totalMinutes},${w.totalAmount},${w.paid},${w.pending},${w.status},${currentOwner.name}\n`});let b=new Blob([csv],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Tractor_Seva_Khata_'+currentOwner.mobile+'.csv';a.click()}
-window.onload=function(){let saved=localStorage.getItem('tractorOwner');if(saved){try{currentOwner=JSON.parse(saved);document.getElementById('loginMobile').value=currentOwner.mobile;document.getElementById('loginName').value=currentOwner.name;document.getElementById('loginTractor').value=currentOwner.tractor;document.getElementById('loginPin').value=localStorage.getItem('tractorPin')||'';}catch(e){}}changeLang(currentLang);};
+$('login').classList.add('hidden');$('app').classList.remove('hidden');ROOT=db.ref('tractorApp/'+owner.mobile);head();
+try{const c=JSON.parse(localStorage.getItem('ts_c_'+owner.mobile)||'{}');clients=c.c||{};works=c.w||{};recalc()}catch(e){}
+ROOT.child('clients').on('value',s=>{clients=s.val()||{};data()});
+ROOT.child('works').on('value',s=>{works=s.val()||{};data()});
+ROOT.child('expenses').on('value',s=>{expenses=s.val()||{};renderCur()});
+db.ref('.info/connected').on('value',s=>{const d=$('dot');d.textContent='● '+(s.val()?t('online'):t('offline'));d.className=s.val()?'text-emerald-700 font-bold':'text-red-600 font-bold'});
+try{run=JSON.parse(localStorage.getItem('ts_run_'+owner.mobile)||'null')}catch(e){}
+if(!run)ROOT.child('active').once('value').then(s=>{if(s.val()&&!run){run=s.val();run.pauseAt=run.pauseAt||null;showRun()}}).catch(()=>{});
+showPage('dash');showRun()}
+function recalc(){st={};for(const w of Object.values(works)){if(!w)continue;const s=st[w.clientId]||(st[w.clientId]={n:0,tot:0,paid:0,due:0,last:''});s.n++;s.tot+=w.totalAmount||0;s.paid+=w.paid||0;s.due+=w.pending||0;if((w.startTime||'')>s.last)s.last=w.startTime||''}}
+function data(){recalc();try{localStorage.setItem('ts_c_'+owner.mobile,JSON.stringify({c:clients,w:works}))}catch(e){}renderCur()}
+
+/* ---------- navigation / render ---------- */
+const R={dash:()=>rDash(),start:()=>rSug(),clients:()=>rClients(),works:()=>rWorks(),reports:()=>rReports()};
+function renderCur(){R[cur]&&R[cur]()}
+function showPage(p){cur=p;document.querySelectorAll('.page').forEach(e=>e.classList.add('hidden'));$('p-'+p).classList.remove('hidden');
+document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+if(p==='set'){$('sn').value=owner.name;$('st').value=owner.tractor;$('sp').value=owner.mobile}
+if(p==='reports'&&!$('rm').value)$('rm').value=day().slice(0,7);
+renderCur();window.scrollTo(0,0)}
+const K=(l,v,c='')=>`<div class="card p-4"><p class="text-xs font-bold text-slate-500">${l}</p><p class="text-2xl font-extrabold ${c}">${v}</p></div>`;
+function wRow(k,w,mini){const p=w.pending||0;return `<div class="card p-3"><div class="flex justify-between gap-2"><div class="min-w-0"><p class="font-bold truncate">${esc(w.clientName)}</p><p class="text-xs text-slate-500">${esc(wt(w.workType))} • ${dShow(w)} • ${w.totalMinutes||0} ${t('min')}</p></div><div class="text-right"><p class="font-extrabold">${fmt(w.totalAmount)}</p><span class="tag ${p>0?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800'}">${p>0?t('pending')+' '+fmt(p):t('paid')}</span></div></div>${mini?'':`<div class="flex gap-2 mt-2">${p>0?`<button class="btn s" onclick="payOpen('${esc(w.clientId)}','${k}')">💰 ${t('receive')}</button>`:''}<button class="btn o s" onclick="showBill('${k}')">🧾</button><button class="btn o s ml-auto" onclick="delWork('${k}')" aria-label="Delete">🗑</button></div>`}</div>`}
+const wSorted=()=>Object.entries(works).filter(([k,w])=>w).sort((a,b)=>(b[1].startTime||'').localeCompare(a[1].startTime||''));
+function rDash(){const td=day(),tw=Object.values(works).filter(w=>w&&w.date===td),pend=Object.values(works).reduce((s,w)=>s+((w&&w.pending)||0),0);
+$('kp').innerHTML=K(t('kW'),tw.length)+K(t('kT'),tw.reduce((s,w)=>s+(w.totalMinutes||0),0)+' '+t('min'))+K(t('kE'),fmt(tw.reduce((s,w)=>s+(w.totalAmount||0),0)),'text-emerald-700')+K(t('kP'),fmt(pend),'text-red-700');
+$('pl').innerHTML=CL().filter(c=>S(c.id).due>0).sort((a,b)=>S(b.id).due-S(a.id).due).slice(0,5).map(c=>`<div class="flex items-center gap-2 rounded-xl p-2" style="background:#fdf0ee"><button class="flex-1 text-left min-w-0" onclick="openClient('${esc(c.id)}')"><b class="block truncate">${esc(c.name)}</b><span class="text-xs text-slate-600">${esc(c.village||'')}</span></button><b class="text-red-700">${fmt(S(c.id).due)}</b><button class="btn s" onclick="payOpen('${esc(c.id)}')">💰</button></div>`).join('')||`<p class="text-sm text-slate-500">${t('clear')}</p>`;
+$('rw').innerHTML=wSorted().slice(0,5).map(([k,w])=>wRow(k,w,1)).join('')||`<p class="text-sm text-slate-500">${t('noW')}</p>`}
+
+/* ---------- start work: client search ---------- */
+function rSug(){const raw=$('cq').value.trim(),q=raw.toLowerCase(),qd=q.replace(/\D/g,'');let a=CL();
+if(q)a=a.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.village||'').toLowerCase().includes(q)||(qd&&(c.mobile||'').includes(qd)));
+a.sort((x,y)=>S(y.id).last.localeCompare(S(x.id).last)||(x.name||'').localeCompare(y.name||''));a=a.slice(0,q?6:5);
+$('sug').innerHTML=(!q&&a.length?`<p class="lbl">${t('recentC')}</p>`:'')+a.map(c=>`<button class="w-full text-left card p-3 flex justify-between items-center gap-2" onclick="pick('${esc(c.id)}')"><span class="min-w-0"><b class="block truncate">${esc(c.name)}</b><span class="text-xs text-slate-500">${esc(c.mobile)} • ${esc(c.village||'')}</span></span>${S(c.id).due>0?`<span class="tag bg-red-100 text-red-700">${fmt(S(c.id).due)}</span>`:''}</button>`).join('')+(q?`<button class="w-full text-left card p-3 font-bold text-emerald-800" onclick="newC()">➕ ${t('newC')}: ${esc(raw)}</button>`:'');renderSel()}
+function renderSel(){const c=selC&&clients[selC];$('selBox').classList.toggle('hidden',!c);$('newBox').classList.toggle('hidden',!newM);$('sugWrap').classList.toggle('hidden',!!c||newM);
+if(c){const s=S(c.id);$('selBox').innerHTML=`<div class="flex justify-between items-center gap-2"><div class="min-w-0"><p class="font-extrabold truncate">${esc(c.name)}</p><p class="text-xs text-slate-600">${esc(c.mobile)} • ${esc(c.village||'')}</p>${s.due>0?`<p class="text-xs font-bold text-red-700 mt-1">${t('due')} ${fmt(s.due)}</p>`:''}</div><button class="btn o s" onclick="clearSel()">${t('change')}</button></div>`}}
+function pick(id){selC=id;newM=false;$('cq').value='';renderSel()}
+function newC(){const v=$('cq').value.trim();newM=true;selC=null;if(/^[\d\s+]+$/.test(v)){$('nMobile').value=n10(v);$('nName').value=''}else{$('nName').value=v;$('nMobile').value=''}$('cq').value='';renderSel();(v&&/^[\d\s+]+$/.test(v)?$('nName'):$('nMobile')).focus()}
+function clearSel(){selC=null;newM=false;renderSel();rSug();$('cq').focus()}
+function startFor(id){showPage('start');pick(id)}
+function rateCtx(keep){const ty=$('wType').value,m=$('rateMode').value;if(!keep||!$('wRate').value)$('wRate').value=localStorage.getItem('ts_r_'+ty+'|'+m)||DR[m];$('bighaW').classList.toggle('hidden',m!=='perBigha')}
+
+/* ---------- running work (survives refresh) ---------- */
+const elapsed=()=>run?Math.max(0,Math.floor(((run.pauseAt||Date.now())-run.startMs-run.pausedMs)/1000)):0;
+function calcAmt(s){const mi=Math.max(1,Math.round(s/60));return run.rateMode==='perMinute'?mi*run.rate:run.rateMode==='perHour'?Math.round(mi/60*run.rate):Math.round(run.rate*run.bigha)}
+function saveRun(){const j=JSON.stringify(run);localStorage.setItem('ts_run_'+owner.mobile,j);ROOT.child('active').set(JSON.parse(j)).catch(()=>{})}
+function clearRun(){run=null;localStorage.removeItem('ts_run_'+owner.mobile);ROOT.child('active').remove().catch(()=>{});showRun()}
+function showRun(){const on=!!run;$('startForm').classList.toggle('hidden',on);$('runBox').classList.toggle('hidden',!on);$('live').classList.toggle('hidden',!on);if(on){$('rcn').textContent=run.clientName+' • '+wt(run.workType);$('lc').textContent=run.clientName;$('pb').textContent=run.pauseAt?t('resume'):t('pause');tick()}}
+function tick(){if(!run)return;const s=elapsed(),a=fmt(calcAmt(s)),x=fT(s);$('rt').textContent=x;$('ra').textContent=a;$('lt2').textContent=x;$('la').textContent=a}
+setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
+function togglePause(){if(run.pauseAt){run.pausedMs+=Date.now()-run.pauseAt;run.pauseAt=null}else run.pauseAt=Date.now();saveRun();showRun()}
+function startWork(){if(run)return toast(t('running'),1);let c;
+if(selC&&clients[selC])c=clients[selC];
+else if(newM){let name=$('nName').value.trim();const mobile=n10($('nMobile').value),id='c_'+mobile;if(!name||mobile.length!==10)return toast(t('needNM'),1);
+const ex=clients[id];if(ex&&(ex.name||'').trim().toLowerCase()!==name.toLowerCase()&&!confirm(t('sameMob').replace('{n}',ex.name)))name=ex.name;
+c={id,name,mobile,village:$('nVillage').value.trim()||(ex&&ex.village)||'',father:$('nFather').value.trim()||(ex&&ex.father)||'',createdAt:(ex&&ex.createdAt)||new Date().toISOString(),ownerId:owner.mobile};
+ROOT.child('clients/'+id).update(c).catch(()=>toast(t('er'),1))}
+else return toast(t('selC'),1);
+const ty=$('wType').value,mode=$('rateMode').value,rate=parseFloat($('wRate').value)||0,bigha=parseFloat($('wBigha').value)||1;if(rate<=0)return toast(t('badRate'),1);
+localStorage.setItem('ts_r_'+ty+'|'+mode,rate);
+run={clientId:c.id,clientName:c.name,mobile:c.mobile,village:c.village||'',workType:ty,rateMode:mode,rate,bigha,notes:$('wNotes').value.trim(),startMs:Date.now(),pausedMs:0,pauseAt:null};
+saveRun();selC=null;newM=false;$('wNotes').value='';renderSel();showRun()}
+function openEnd(){if(!run)return;const s=elapsed();$('endSum').innerHTML=`<p class="font-extrabold">${esc(run.clientName)}</p><p class="text-slate-600">${esc(wt(run.workType))} • ${Math.max(1,Math.round(s/60))} ${t('min')} • ₹${run.rate} ${run.rateMode==='perMinute'?t('perMin'):run.rateMode==='perHour'?t('perHr'):t('perB')}</p>`;$('fT').value=calcAmt(s);$('fP').value=0;calcP();openModal('endM')}
+function calcP(){const a=Math.max(0,+$('fT').value||0),p=Math.max(0,+$('fP').value||0);$('fPend').textContent=fmt(Math.max(0,a-p))}
+function confirmWork(){if(!run)return;const s=elapsed(),total=Math.max(0,Math.round(+$('fT').value||0)),paid=Math.min(total,Math.max(0,Math.round(+$('fP').value||0))),pending=total-paid,now=new Date();
+const rec={clientId:run.clientId,clientName:run.clientName,mobile:run.mobile,village:run.village,workType:run.workType,rateMode:run.rateMode,rate:run.rate,bigha:run.bigha,notes:run.notes,startTime:new Date(run.startMs).toISOString(),endTime:now.toISOString(),totalMinutes:Math.max(1,Math.round(s/60)),totalAmount:total,paid,pending,payMode:$('fM').value,status:pending===0?'PAID':'PENDING',confirmed:true,createdAt:now.toISOString(),date:day(now),ownerId:owner.mobile,ownerName:owner.name};
+const key=ROOT.child('works').push().key;ROOT.child('works/'+key).set(rec).catch(()=>toast(t('er'),1));bump(rec.clientId,pending);
+clearRun();closeModal('endM');showBill(key,rec);toast(t('saved'))}
+function bump(cid,d){if(clients[cid])ROOT.child('clients/'+cid+'/totalDue').transaction(v=>Math.max(0,(v||0)+d))}
+
+/* ---------- payments ---------- */
+function payOpen(cid,key){const c=clients[cid];if(!c)return;payCtx={cid,key};const due=key?(works[key].pending||0):S(cid).due;$('pWho').textContent=c.name+(key?' • '+wt(works[key].workType):'');$('pDue').textContent=fmt(due);$('pA').value=due;openModal('payM')}
+function payConfirm(){let amt=Math.round(+$('pA').value||0);if(amt<=0)return toast(t('badAmt'),1);const {cid,key}=payCtx,mode=$('pM').value;
+const list=Object.entries(works).filter(([k,w])=>w&&w.clientId===cid&&(w.pending||0)>0&&(!key||k===key)).sort((a,b)=>(a[1].startTime||'').localeCompare(b[1].startTime||''));
+const due=list.reduce((s,[k,w])=>s+w.pending,0);if(amt>due){amt=due;toast(t('over'))}
+let rem=amt,up={};for(const[k,w]of list){if(rem<=0)break;const p=Math.min(rem,w.pending),np=w.pending-p;rem-=p;up['works/'+k+'/paid']=(w.paid||0)+p;up['works/'+k+'/pending']=np;up['works/'+k+'/status']=np?'PENDING':'PAID';up['works/'+k+'/payments/'+db.ref().push().key]={amt:p,mode,at:new Date().toISOString()}}
+ROOT.update(up).then(()=>{bump(cid,-amt);toast(t('saved'))}).catch(()=>toast(t('er'),1));closeModal('payM')}
+function delWork(k){const w=works[k];if(!w||!confirm(t('delC')))return;ROOT.child('works/'+k).remove().then(()=>bump(w.clientId,-(w.pending||0))).catch(()=>toast(t('er'),1))}
+
+/* ---------- clients / works ---------- */
+function rClients(){const q=$('cs').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');['all','p'].forEach(x=>$('cf-'+x).classList.toggle('on',cFil===x));
+let a=CL().filter(c=>(!q||(c.name||'').toLowerCase().includes(q)||(c.village||'').toLowerCase().includes(q)||(qd&&(c.mobile||'').includes(qd)))&&(cFil==='all'||S(c.id).due>0));
+a.sort((x,y)=>S(y.id).due-S(x.id).due||S(y.id).last.localeCompare(S(x.id).last));
+$('cg').innerHTML=a.map(c=>{const s=S(c.id),id=esc(c.id);return `<div class="card p-4"><div class="flex justify-between gap-2"><div class="min-w-0"><p class="font-extrabold truncate">${esc(c.name)}</p><p class="text-xs text-slate-500">${esc(c.mobile)} • ${esc(c.village||'')}</p></div><span class="tag ${s.due>0?'bg-red-100 text-red-700':'bg-emerald-100 text-emerald-800'}">${s.due>0?fmt(s.due):'✓'}</span></div>
+<p class="text-xs text-slate-500 mt-2">${s.n} ${t('works')} • ${t('total')} ${fmt(s.tot)}</p>
+<div class="flex gap-2 mt-3 flex-wrap"><button class="btn s" onclick="startFor('${id}')">▶️ ${t('start')}</button>${s.due>0?`<button class="btn s" style="background:#c98a00" onclick="payOpen('${id}')">💰</button>`:''}<a class="btn o s" href="tel:${esc(c.mobile)}">📞</a><button class="btn o s ml-auto" onclick="openClient('${id}')">📖 ${t('khata')}</button></div></div>`}).join('')||`<p class="text-center text-slate-500 py-8 md:col-span-2">${t('noC')}</p>`}
+function rWorks(){const q=$('ws').value.trim().toLowerCase(),d=$('wd').value;['all','p','d'].forEach(x=>$('wf-'+x).classList.toggle('on',wFil===x));
+const a=wSorted().filter(([k,w])=>(!d||w.date===d)&&(wFil==='all'||(wFil==='p'?(w.pending||0)>0:(w.pending||0)===0))&&(!q||[w.clientName,w.workType,w.village,w.mobile].some(v=>String(v||'').toLowerCase().includes(q))));
+$('wl').innerHTML=a.slice(0,wLim).map(([k,w])=>wRow(k,w)).join('')||`<p class="text-center text-slate-500 py-8 md:col-span-2">${t('noW')}</p>`;$('wm').classList.toggle('hidden',a.length<=wLim)}
+function openClient(id){const c=clients[id];if(!c)return;curC=id;const s=S(id),ws=wSorted().filter(([k,w])=>w.clientId===id);
+$('cd').innerHTML=`<div class="rounded-2xl p-4 text-white" style="background:var(--g)"><p class="text-xl font-extrabold">🚜 ${esc(c.name)}</p><p class="text-sm opacity-90">${esc(c.mobile)} • ${esc(c.village||'')}</p><div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs">${[['total',s.tot],['paid',s.paid],['pending',s.due]].map(([k,v])=>`<div class="rounded-xl p-2" style="background:rgba(255,255,255,.18)">${t(k)}<br><b class="text-base">${fmt(v)}</b></div>`).join('')}</div></div>
+<div class="mt-3 space-y-2">${ws.map(([k,w])=>`<div class="border rounded-2xl p-3 text-sm"><div class="flex justify-between"><b>${esc(wt(w.workType))}</b><b>${fmt(w.totalAmount)}</b></div><p class="text-xs text-slate-500">${dShow(w)} • ${w.totalMinutes||0} ${t('min')} • ${t('paid')} ${fmt(w.paid)} • ${t('pending')} ${fmt(w.pending)}</p>${Object.values(w.payments||{}).map(p=>`<p class="text-xs text-emerald-800">+ ${fmt(p.amt)} ${new Date(p.at).toLocaleDateString('en-IN')}</p>`).join('')}</div>`).join('')||`<p class="text-center text-slate-500 py-6">${t('noW')}</p>`}</div>`;openModal('clientM')}
+function remind(id){const c=clients[id];if(!c)return;wa(c.mobile,`*${owner.tractor}* - ${t('khata')}\n${c.name}\n${t('pending')}: ${fmt(S(id).due)}\n${owner.name} (${owner.mobile})`)}
+
+/* ---------- bill ---------- */
+function showBill(k,w){w=w||works[k];if(!w)return;lastB={k,w};const ln=(a,b,c='')=>`<div class="flex justify-between py-1.5 border-b border-dashed text-sm"><span class="text-slate-600">${a}</span><b class="${c}">${b}</b></div>`;
+$('bc').innerHTML=`<div class="text-center mb-3"><p class="text-2xl font-extrabold">🚜 ${esc(owner.tractor)}</p><p class="text-xs text-slate-500">${esc(owner.name)} • ${esc(owner.mobile)}</p><p class="text-xs text-slate-500 mt-1">${t('billNo')} ${esc(k.slice(-6).toUpperCase())}</p></div>
+${ln(t('clients'),esc(w.clientName)+' • '+esc(w.mobile))}${ln(t('village'),esc(w.village||'-'))}${ln(t('date'),dShow(w))}${ln(t('work'),esc(wt(w.workType)))}${ln(t('rt'),'₹'+w.rate+' '+(w.rateMode==='perMinute'?t('perMin'):w.rateMode==='perHour'?t('perHr'):t('perB')))}${ln(t('time'),(w.totalMinutes||0)+' '+t('min'))}${ln(t('total'),fmt(w.totalAmount))}${ln(t('paid'),fmt(w.paid),'text-emerald-700')}${ln(t('pending'),fmt(w.pending),'text-red-700 text-base')}<p class="text-center text-xs text-slate-500 mt-4">Thank you! 🙏</p>`;openModal('billM')}
+function shareBill(){if(!lastB)return;const w=lastB.w;wa(w.mobile,`*🚜 ${owner.tractor} - ${t('bill')}*\n${owner.name} (${owner.mobile})\n${w.clientName}\n${wt(w.workType)} • ${w.totalMinutes} ${t('min')}\n${t('total')}: ${fmt(w.totalAmount)}\n${t('paid')}: ${fmt(w.paid)}\n*${t('pending')}: ${fmt(w.pending)}*`)}
+
+/* ---------- reports / settings ---------- */
+function rReports(){const m=$('rm').value||day().slice(0,7),ws=Object.values(works).filter(w=>w&&(w.date||'').startsWith(m)),ex=Object.entries(expenses).filter(([k,e])=>e&&(e.date||'').startsWith(m));
+const E=ws.reduce((s,w)=>s+(w.totalAmount||0),0),X=ex.reduce((s,[k,e])=>s+(e.amount||0),0),P=Object.values(works).reduce((s,w)=>s+((w&&w.pending)||0),0);
+$('rk').innerHTML=K(t('earn'),fmt(E))+K(t('exp'),fmt(X),'text-red-700')+K(t('net'),fmt(E-X),E-X<0?'text-red-700':'text-emerald-700')+K(t('kP'),fmt(P));
+const g={};ws.forEach(w=>g[w.workType]=(g[w.workType]||0)+(w.totalAmount||0));const gs=Object.entries(g).sort((a,b)=>b[1]-a[1]),mx=gs[0]?gs[0][1]:1;
+$('bw').innerHTML=gs.map(([k,v])=>`<div><div class="flex justify-between text-sm"><span>${esc(wt(k))}</span><b>${fmt(v)}</b></div><div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full" style="width:${Math.max(4,v/mx*100)}%;background:var(--g)"></div></div></div>`).join('')||`<p class="text-sm text-slate-500">${t('noW')}</p>`;
+$('el').innerHTML=ex.sort((a,b)=>(b[1].createdAt||'').localeCompare(a[1].createdAt||'')).map(([k,e])=>`<div class="flex justify-between items-center border-b py-1.5"><span>${esc(e.type)} ${e.note?'• '+esc(e.note):''} <span class="text-xs text-slate-400">${esc(e.date)}</span></span><span><b>${fmt(e.amount)}</b> <button class="px-2" onclick="delExp('${k}')" aria-label="Delete">🗑</button></span></div>`).join('')||`<p class="text-slate-500">${t('noE')}</p>`}
+function addExp(){const a=+$('eA').value||0;if(a<=0)return toast(t('badAmt'),1);ROOT.child('expenses').push().set({type:$('eT').value,amount:a,note:$('eN').value.trim(),date:day(),createdAt:new Date().toISOString(),ownerId:owner.mobile}).catch(()=>toast(t('er'),1));$('eA').value='';$('eN').value='';toast(t('saved'))}
+function delExp(k){if(confirm(t('delC').split('?')[0]+'?'))ROOT.child('expenses/'+k).remove()}
+function saveSet(){const name=$('sn').value.trim();if(!name)return toast(t('needN'),1);owner.name=name;owner.tractor=$('st').value.trim()||owner.tractor;
+db.ref('owners/'+owner.id).update({name:owner.name,tractor:owner.tractor});ROOT.child('settings').set({owner:owner.name,tractor:owner.tractor,phone:owner.mobile});saveSess();head();toast(t('saved'))}
+async function changePin(){const p=$('np').value.trim();if(!/^\d{4}$/.test(p))return toast(t('badP'),1);const h=await hp(owner.mobile,p);
+await db.ref('owners/'+owner.id).update(h?{pinHash:h,pin:null}:{pin:p});owner.ph=h||p;saveSess();$('np').value='';toast(t('pinOk'))}
+function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';let c='Date,Client,Mobile,Village,Work,Minutes,Total,Paid,Pending,Status\n';
+wSorted().forEach(([k,w])=>{c+=[w.date,w.clientName,w.mobile,w.village,w.workType,w.totalMinutes,w.totalAmount,w.paid,w.pending,w.status].map(q).join(',')+'\n'});
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],{type:'text/csv'}));a.download='Tractor_Seva_'+owner.mobile+'.csv';a.click()}
+
+/* ---------- boot ---------- */
+window.onload=()=>{localStorage.removeItem('tractorPin');try{const o=JSON.parse(localStorage.getItem('tractorOwner')||'null');if(o&&o.mobile)$('lm').value=o.mobile}catch(e){}localStorage.removeItem('tractorOwner');
+changeLang(L);try{owner=JSON.parse(localStorage.getItem('ts_sess')||'null')}catch(e){owner=null}
+if(owner&&owner.id){openApp();db.ref('owners/'+owner.id).once('value').then(s=>{const o=s.val();if(o&&o.pinHash&&owner.ph&&o.pinHash!==owner.ph)out(true)}).catch(()=>{})}else owner=null}
 </script></body></html>
