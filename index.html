@@ -331,4 +331,3 @@ addMics();$('nMobile').addEventListener('input',()=>{const m=n10($('nMobile').va
 changeLang(L);try{owner=JSON.parse(localStorage.getItem('ts_sess')||'null')}catch(e){owner=null}
 if(owner&&owner.id){openApp();db.ref('owners/'+owner.id).once('value').then(s=>{const o=s.val();if(o&&o.pinHash&&owner.ph&&o.pinHash!==owner.ph)out(true)}).catch(()=>{})}else owner=null}
 </script></body></html>
-  
