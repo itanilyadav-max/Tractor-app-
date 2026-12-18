@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <style>
 :root{--g:#17603a;--ink:#15221a;--bg:#f0f4ed;--ln:#dde5d8;--rd:#b42318}
 body{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
@@ -109,7 +110,7 @@ body{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',system-ui,sans-serif
 <div class="grid grid-cols-2 gap-3"><div><span class="lbl" data-i18n="pending"></span><p id="fPend" class="text-2xl font-extrabold text-red-700"></p></div><label><span class="lbl" data-i18n="pmode"></span><select id="fM" class="inp"></select></label></div>
 <button class="btn w-full" onclick="confirmWork()">✅ <span data-i18n="save"></span></button></div></div>
 
-<div id="payM" class="modal hidden"><div class="card w-full max-w-sm p-5 space-y-3"><div class="flex justify-between"><h3 class="font-extrabold text-lg" data-i18n="payT"></h3><button onclick="closeModal('payM')" aria-label="Close">✕</button></div><p id="pWho" class="font-bold"></p><p class="text-sm text-slate-600"><span data-i18n="due"></span>: <b id="pDue" class="text-red-700"></b></p>
+<div id="payM" class="modal hidden" style="z-index:70"><div class="card w-full max-w-sm p-5 space-y-3"><div class="flex justify-between"><h3 class="font-extrabold text-lg" data-i18n="payT"></h3><button onclick="closeModal('payM')" aria-label="Close">✕</button></div><p id="pWho" class="font-bold"></p><p class="text-sm text-slate-600"><span data-i18n="due"></span>: <b id="pDue" class="text-red-700"></b></p>
 <input id="pA" class="inp text-lg font-extrabold" type="number" inputmode="decimal" data-ph="amt"><select id="pM" class="inp"></select><button class="btn w-full" onclick="payConfirm()">💰 <span data-i18n="recv"></span></button></div></div>
 
 <div id="clientM" class="modal hidden"><div class="card w-full max-w-2xl p-4"><div id="cd" class="pa" style="padding:8px;background:#fff"></div>
@@ -122,13 +123,13 @@ body{font-family:'Plus Jakarta Sans','Noto Sans Devanagari',system-ui,sans-serif
 
 <script>
 firebase.initializeApp({apiKey:"AIzaSyAw3e0vyvECQrVyMzwCuScJ6MXG0iI0WMA",authDomain:"fruit-hub-portal.firebaseapp.com",databaseURL:"https://fruit-hub-portal-default-rtdb.firebaseio.com",projectId:"fruit-hub-portal",storageBucket:"fruit-hub-portal.firebasestorage.app",messagingSenderId:"124900629070",appId:"1:124900629070:web:bca0272754c57525d5c11f"});
-const db=firebase.database();
+const db=firebase.database(),auth=firebase.auth();
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0'),day=(d=new Date())=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const n10=m=>String(m||'').replace(/\D/g,'').slice(-10),fmt=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
 const fT=s=>pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);
-const T={en:{tag:'Digital khata for tractor owners',mobile:'Mobile number',pin:'4-digit PIN',cont:'Continue',note:'Returning owner? Just mobile + PIN. A new number creates your private account.',newAcc:'New number: create your account',oname:'Owner name',tname:'Tractor name',village:'Village / city',badM:'Enter a valid 10-digit mobile number',badP:'Enter your 4-digit PIN',wrongP:'Wrong PIN',lock:'Too many wrong tries. Try again in a few minutes.',needN:'Enter owner name',home:'Home',start:'Start',clients:'Clients',works:'Works',reports:'Reports',kW:'Works today',kT:'Time today',kE:'Earned today',kP:'Total pending',startW:'Start work',topP:'Who to chase today',pastW:'Add past work (no timer)',savePast:'Review & save past work',pDate:'Work date',pHrs:'Hours worked (e.g. 1.5)',needHrs:'Enter hours worked',rcT:'Rate card',rcH:'Set your rate once. It fills in automatically when you start a work.',rcS:'Save rate card',upiId:'Your UPI ID (for QR on bills)',badUpi:'Enter a valid UPI ID like name@bank',payUpi:'Pay by UPI:',img:'Image',recent:'Recent works',noW:'No works yet',clear:'No pending. All clear!',searchC:'Search client: name, mobile or village',recentC:'Recent clients',newC:'Add new client',change:'Change',cName:'Client name',cMob:'Client mobile (10 digits)',cFat:'Father / nick name',wType:'Work type',mode:'Rate type',rate:'Rate ₹',bigha:'Bigha',notes:'Driver / field location',perMin:'Per minute',perHr:'Per hour',perB:'Per bigha',startN:'Start work now',pause:'⏸️ Pause',resume:'▶️ Resume',endW:'End work',min:'min',pending:'Pending',paid:'Paid',total:'Total',receive:'Receive',due:'Due',sClients:'Search name / mobile / village',all:'All',onlyP:'Pending',sWorks:'Search client, work, village',more:'Show more',noC:'No clients found',khata:'Khata',call:'Call',remind:'Remind',print:'Print',close:'Close',wa:'WhatsApp',fin:'Work finished',finAmt:'Total ₹ (edit to give discount)',cPaid:'Customer paid ₹',full:'Full',none:'None',pmode:'Payment mode',save:'Confirm & save',payT:'Receive payment',amt:'Amount ₹',recv:'Receive payment',earn:'Earning',exp:'Expense',net:'Net profit',byWork:'Earning by work',addE:'Add expense',add:'Add',note:'Note',noE:'No expenses',csv:'Export CSV',set:'⚙️ Settings',sv:'Save settings',chPin:'Change PIN',newPin:'New 4-digit PIN',logout:'Logout',cloud:'Private cloud khata. Only your mobile number + PIN can open this data.',live:'🔴 WORK RUNNING',saved:'Saved',delC:'Delete this work? Its pending amount will be removed from the client khata.',bill:'Bill',billNo:'Bill no',date:'Date',work:'Work',rt:'Rate',time:'Time',badAmt:'Enter a valid amount',selC:'Select or add a client first',needNM:'Client name and 10-digit mobile are required',badRate:'Enter a rate',running:'A work is already running',sameMob:'This mobile is saved as "{n}". Update the name?',offline:'Offline',online:'Live',lo:'Logout?',pinOk:'PIN changed',welcome:'Account created. Welcome!',er:'Something went wrong. Check internet and retry.',cash:'Cash',upi:'UPI',bank:'Bank',udhaar:'Udhaar (credit)',viewAll:'View all',byType:'By work type',voiceAll:'Speak all details',voiceTip:'Example: "Ramesh Kumar 9876543210 village Rampur irrigation pump 2 hour rate 250"',noVoice:'Voice input is not supported in this browser. Please use Chrome.',speak:'Listening… speak now',voiceErr:'Could not understand. Please try again.',blocked:'Your account is deactivated. Please contact the admin.',expired:'Your 15-day access has ended. Please contact the admin to renew.'},
-hi:{tag:'ट्रैक्टर मालिकों का डिजिटल खाता',mobile:'मोबाइल नंबर',pin:'4 अंकों का पिन',cont:'आगे बढ़ें',note:'पुराने मालिक: सिर्फ मोबाइल + पिन। नया नंबर डालने पर आपका निजी खाता बनेगा।',newAcc:'नया नंबर: अपना खाता बनाएं',oname:'मालिक का नाम',tname:'ट्रैक्टर का नाम',village:'गांव / शहर',badM:'सही 10 अंकों का मोबाइल नंबर डालें',badP:'4 अंकों का पिन डालें',wrongP:'गलत पिन',lock:'बहुत गलत कोशिशें। कुछ मिनट बाद फिर करें।',needN:'मालिक का नाम डालें',home:'होम',start:'शुरू',clients:'ग्राहक',works:'काम',reports:'रिपोर्ट',kW:'आज के काम',kT:'आज का समय',kE:'आज की कमाई',kP:'कुल बकाया',startW:'काम शुरू करें',topP:'आज किससे पैसे मांगें',pastW:'पुराना काम जोड़ें (बिना टाइमर)',savePast:'जांचें और पुराना काम सेव करें',pDate:'काम की तारीख',pHrs:'काम के घंटे (जैसे 1.5)',needHrs:'काम के घंटे डालें',rcT:'रेट कार्ड',rcH:'अपना रेट एक बार भरें। काम शुरू करते समय अपने आप भर जाएगा।',rcS:'रेट कार्ड सेव करें',upiId:'आपकी UPI ID (बिल पर QR के लिए)',badUpi:'सही UPI ID डालें, जैसे name@bank',payUpi:'UPI से भुगतान:',img:'इमेज',recent:'हाल के काम',noW:'अभी कोई काम नहीं',clear:'कोई बकाया नहीं!',searchC:'ग्राहक खोजें: नाम, मोबाइल या गांव',recentC:'हाल के ग्राहक',newC:'नया ग्राहक जोड़ें',change:'बदलें',cName:'ग्राहक का नाम',cMob:'ग्राहक का मोबाइल (10 अंक)',cFat:'पिता / उपनाम',wType:'काम का प्रकार',mode:'रेट का प्रकार',rate:'रेट ₹',bigha:'बीघा',notes:'ड्राइवर / खेत की जगह',perMin:'प्रति मिनट',perHr:'प्रति घंटा',perB:'प्रति बीघा',startN:'काम अभी शुरू करें',pause:'⏸️ रोकें',resume:'▶️ चालू करें',endW:'काम खत्म',min:'मिनट',pending:'बकाया',paid:'चुकता',total:'कुल',receive:'पैसे लें',due:'बकाया',sClients:'नाम / मोबाइल / गांव खोजें',all:'सभी',onlyP:'बकाया',sWorks:'ग्राहक, काम, गांव खोजें',more:'और दिखाएं',noC:'कोई ग्राहक नहीं मिला',khata:'खाता',call:'कॉल',remind:'याद दिलाएं',print:'प्रिंट',close:'बंद करें',wa:'व्हाट्सऐप',fin:'काम पूरा हुआ',finAmt:'कुल ₹ (छूट देने के लिए बदलें)',cPaid:'ग्राहक ने दिए ₹',full:'पूरा',none:'कुछ नहीं',pmode:'भुगतान का तरीका',save:'पक्का करें और सेव करें',payT:'पैसे प्राप्त करें',amt:'राशि ₹',recv:'पैसे प्राप्त करें',earn:'कमाई',exp:'खर्च',net:'शुद्ध लाभ',byWork:'काम के अनुसार कमाई',addE:'खर्च जोड़ें',add:'जोड़ें',note:'नोट',noE:'कोई खर्च नहीं',csv:'CSV निकालें',set:'⚙️ सेटिंग्स',sv:'सेटिंग्स सेव करें',chPin:'पिन बदलें',newPin:'नया 4 अंकों का पिन',logout:'लॉगआउट',cloud:'निजी क्लाउड खाता। यह डेटा सिर्फ आपके मोबाइल नंबर + पिन से खुलेगा।',live:'🔴 काम चालू है',saved:'सेव हो गया',delC:'यह काम हटाएं? इसका बकाया ग्राहक के खाते से घट जाएगा।',bill:'बिल',billNo:'बिल नं.',date:'तारीख',work:'काम',rt:'रेट',time:'समय',badAmt:'सही राशि डालें',selC:'पहले ग्राहक चुनें या जोड़ें',needNM:'ग्राहक का नाम और 10 अंकों का मोबाइल ज़रूरी है',badRate:'रेट डालें',running:'एक काम पहले से चालू है',sameMob:'यह नंबर "{n}" नाम से सेव है। नाम बदलें?',offline:'ऑफलाइन',online:'लाइव',lo:'लॉगआउट करें?',pinOk:'पिन बदल गया',welcome:'खाता बन गया। स्वागत है!',er:'कुछ गड़बड़ हुई। इंटरनेट जांचकर फिर कोशिश करें।',cash:'नकद',upi:'UPI',bank:'बैंक',udhaar:'उधार',viewAll:'सब देखें',byType:'काम के अनुसार',voiceAll:'बोलकर सब भरें',voiceTip:'जैसे: "रमेश कुमार 9876543210 गांव रामपुर रोटावेटर 2 बीघा रेट 500"',noVoice:'इस ब्राउज़र में आवाज़ से भरना उपलब्ध नहीं है। Chrome इस्तेमाल करें।',speak:'सुन रहा हूं… बोलिए',voiceErr:'समझ नहीं आया। फिर से बोलें।',blocked:'आपका खाता बंद कर दिया गया है। कृपया एडमिन से संपर्क करें।',expired:'आपके 15 दिन पूरे हो गए हैं। चालू कराने के लिए एडमिन से संपर्क करें।'}};
+const T={en:{tag:'Digital khata for tractor owners',mobile:'Mobile number',pin:'4-digit PIN',cont:'Continue',note:'Returning owner? Just mobile + PIN. A new number creates your private account.',newAcc:'New number: create your account',oname:'Owner name',tname:'Tractor name',village:'Village / city',badM:'Enter a valid 10-digit mobile number',badP:'Enter your 4-digit PIN',wrongP:'Wrong PIN',lock:'Too many wrong tries. Try again in a few minutes.',needN:'Enter owner name',home:'Home',start:'Start',clients:'Clients',works:'Works',reports:'Reports',kW:'Works today',kT:'Time today',kE:'Earned today',kP:'Total pending',startW:'Start work',topP:'Who to chase today',pastW:'Add past work (no timer)',savePast:'Review & save past work',pDate:'Work date',pHrs:'Hours worked (e.g. 1.5)',needHrs:'Enter hours worked',rcT:'Rate card',rcH:'Set your rate once. It fills in automatically when you start a work.',rcS:'Save rate card',upiId:'Your UPI ID (for QR on bills)',badUpi:'Enter a valid UPI ID like name@bank',payUpi:'Pay by UPI:',img:'Image',recent:'Recent works',noW:'No works yet',clear:'No pending. All clear!',searchC:'Search client: name, mobile or village',recentC:'Recent clients',newC:'Add new client',change:'Change',cName:'Client name',cMob:'Client mobile (10 digits)',cFat:'Father / nick name',wType:'Work type',mode:'Rate type',rate:'Rate ₹',bigha:'Bigha',notes:'Driver / field location',perMin:'Per minute',perHr:'Per hour',perB:'Per bigha',startN:'Start work now',pause:'⏸️ Pause',resume:'▶️ Resume',endW:'End work',min:'min',pending:'Pending',paid:'Paid',total:'Total',receive:'Receive',due:'Due',sClients:'Search name / mobile / village',all:'All',onlyP:'Pending',sWorks:'Search client, work, village',more:'Show more',noC:'No clients found',khata:'Khata',call:'Call',remind:'Remind',print:'Print',close:'Close',wa:'WhatsApp',fin:'Work finished',finAmt:'Total ₹ (edit to give discount)',cPaid:'Customer paid ₹',full:'Full',none:'None',pmode:'Payment mode',save:'Confirm & save',payT:'Receive payment',amt:'Amount ₹',recv:'Receive payment',earn:'Earning',exp:'Expense',net:'Net profit',byWork:'Earning by work',addE:'Add expense',add:'Add',note:'Note',noE:'No expenses',csv:'Export CSV',set:'⚙️ Settings',sv:'Save settings',chPin:'Change PIN',newPin:'New 4-digit PIN',logout:'Logout',cloud:'Private cloud khata. Only your mobile number + PIN can open this data.',live:'🔴 WORK RUNNING',saved:'Saved',delC:'Delete this work? Its pending amount will be removed from the client khata.',bill:'Bill',billNo:'Bill no',date:'Date',work:'Work',rt:'Rate',time:'Time',badAmt:'Enter a valid amount',selC:'Select or add a client first',needNM:'Client name and 10-digit mobile are required',badRate:'Enter a rate',running:'A work is already running',sameMob:'This mobile is saved as "{n}". Update the name?',offline:'Offline',online:'Live',lo:'Logout?',pinOk:'PIN changed',welcome:'Account created. Welcome!',er:'Something went wrong. Check internet and retry.',cash:'Cash',upi:'UPI',bank:'Bank',udhaar:'Udhaar (credit)',viewAll:'View all',byType:'By work type',voiceAll:'Speak all details',voiceTip:'Example: "Ramesh Kumar 9876543210 village Rampur irrigation pump 2 hour rate 250"',noVoice:'Voice input is not supported in this browser. Please use Chrome.',speak:'Listening… speak now',voiceErr:'Could not understand. Please try again.',blocked:'Your account is deactivated. Please contact the admin.',expired:'Your 15-day access has ended. Please contact the admin to renew.',coll:'Collected',relogin:'Please log out, log in again, then change the PIN.',sync:'unsynced'},
+hi:{tag:'ट्रैक्टर मालिकों का डिजिटल खाता',mobile:'मोबाइल नंबर',pin:'4 अंकों का पिन',cont:'आगे बढ़ें',note:'पुराने मालिक: सिर्फ मोबाइल + पिन। नया नंबर डालने पर आपका निजी खाता बनेगा।',newAcc:'नया नंबर: अपना खाता बनाएं',oname:'मालिक का नाम',tname:'ट्रैक्टर का नाम',village:'गांव / शहर',badM:'सही 10 अंकों का मोबाइल नंबर डालें',badP:'4 अंकों का पिन डालें',wrongP:'गलत पिन',lock:'बहुत गलत कोशिशें। कुछ मिनट बाद फिर करें।',needN:'मालिक का नाम डालें',home:'होम',start:'शुरू',clients:'ग्राहक',works:'काम',reports:'रिपोर्ट',kW:'आज के काम',kT:'आज का समय',kE:'आज की कमाई',kP:'कुल बकाया',startW:'काम शुरू करें',topP:'आज किससे पैसे मांगें',pastW:'पुराना काम जोड़ें (बिना टाइमर)',savePast:'जांचें और पुराना काम सेव करें',pDate:'काम की तारीख',pHrs:'काम के घंटे (जैसे 1.5)',needHrs:'काम के घंटे डालें',rcT:'रेट कार्ड',rcH:'अपना रेट एक बार भरें। काम शुरू करते समय अपने आप भर जाएगा।',rcS:'रेट कार्ड सेव करें',upiId:'आपकी UPI ID (बिल पर QR के लिए)',badUpi:'सही UPI ID डालें, जैसे name@bank',payUpi:'UPI से भुगतान:',img:'इमेज',recent:'हाल के काम',noW:'अभी कोई काम नहीं',clear:'कोई बकाया नहीं!',searchC:'ग्राहक खोजें: नाम, मोबाइल या गांव',recentC:'हाल के ग्राहक',newC:'नया ग्राहक जोड़ें',change:'बदलें',cName:'ग्राहक का नाम',cMob:'ग्राहक का मोबाइल (10 अंक)',cFat:'पिता / उपनाम',wType:'काम का प्रकार',mode:'रेट का प्रकार',rate:'रेट ₹',bigha:'बीघा',notes:'ड्राइवर / खेत की जगह',perMin:'प्रति मिनट',perHr:'प्रति घंटा',perB:'प्रति बीघा',startN:'काम अभी शुरू करें',pause:'⏸️ रोकें',resume:'▶️ चालू करें',endW:'काम खत्म',min:'मिनट',pending:'बकाया',paid:'चुकता',total:'कुल',receive:'पैसे लें',due:'बकाया',sClients:'नाम / मोबाइल / गांव खोजें',all:'सभी',onlyP:'बकाया',sWorks:'ग्राहक, काम, गांव खोजें',more:'और दिखाएं',noC:'कोई ग्राहक नहीं मिला',khata:'खाता',call:'कॉल',remind:'याद दिलाएं',print:'प्रिंट',close:'बंद करें',wa:'व्हाट्सऐप',fin:'काम पूरा हुआ',finAmt:'कुल ₹ (छूट देने के लिए बदलें)',cPaid:'ग्राहक ने दिए ₹',full:'पूरा',none:'कुछ नहीं',pmode:'भुगतान का तरीका',save:'पक्का करें और सेव करें',payT:'पैसे प्राप्त करें',amt:'राशि ₹',recv:'पैसे प्राप्त करें',earn:'कमाई',exp:'खर्च',net:'शुद्ध लाभ',byWork:'काम के अनुसार कमाई',addE:'खर्च जोड़ें',add:'जोड़ें',note:'नोट',noE:'कोई खर्च नहीं',csv:'CSV निकालें',set:'⚙️ सेटिंग्स',sv:'सेटिंग्स सेव करें',chPin:'पिन बदलें',newPin:'नया 4 अंकों का पिन',logout:'लॉगआउट',cloud:'निजी क्लाउड खाता। यह डेटा सिर्फ आपके मोबाइल नंबर + पिन से खुलेगा।',live:'🔴 काम चालू है',saved:'सेव हो गया',delC:'यह काम हटाएं? इसका बकाया ग्राहक के खाते से घट जाएगा।',bill:'बिल',billNo:'बिल नं.',date:'तारीख',work:'काम',rt:'रेट',time:'समय',badAmt:'सही राशि डालें',selC:'पहले ग्राहक चुनें या जोड़ें',needNM:'ग्राहक का नाम और 10 अंकों का मोबाइल ज़रूरी है',badRate:'रेट डालें',running:'एक काम पहले से चालू है',sameMob:'यह नंबर "{n}" नाम से सेव है। नाम बदलें?',offline:'ऑफलाइन',online:'लाइव',lo:'लॉगआउट करें?',pinOk:'पिन बदल गया',welcome:'खाता बन गया। स्वागत है!',er:'कुछ गड़बड़ हुई। इंटरनेट जांचकर फिर कोशिश करें।',cash:'नकद',upi:'UPI',bank:'बैंक',udhaar:'उधार',viewAll:'सब देखें',byType:'काम के अनुसार',voiceAll:'बोलकर सब भरें',voiceTip:'जैसे: "रमेश कुमार 9876543210 गांव रामपुर रोटावेटर 2 बीघा रेट 500"',noVoice:'इस ब्राउज़र में आवाज़ से भरना उपलब्ध नहीं है। Chrome इस्तेमाल करें।',speak:'सुन रहा हूं… बोलिए',voiceErr:'समझ नहीं आया। फिर से बोलें।',blocked:'आपका खाता बंद कर दिया गया है। कृपया एडमिन से संपर्क करें।',expired:'आपके 15 दिन पूरे हो गए हैं। चालू कराने के लिए एडमिन से संपर्क करें।',coll:'वसूली',relogin:'कृपया लॉगआउट करके फिर लॉगिन करें, फिर पिन बदलें।',sync:'सिंक बाकी'}};
 let L=localStorage.getItem('tsl')==='en'?'en':'hi';
 const t=k=>T[L][k]||T.en[k]||k;
 const WT=['Rotavator','Ploughing / Jutai','Cultivator','Harrow / Tiller','Levelling','Sowing / Buwai','Harvesting / Katai','Trolley / Transport','Water Tanker','Irrigation / Pump (Diesel)','Irrigation / Pump (Electric)','Other Work'];
@@ -159,40 +160,57 @@ async function doLogin(){
 const m=n10($('lm').value),p=$('lp').value.trim(),f=JSON.parse(localStorage.getItem('tsf')||'{}');
 if(m.length!==10)return toast(t('badM'),1);if(p.length!==4)return toast(t('badP'),1);if(f.until>Date.now())return toast(t('lock'),1);
 const b=$('lb');b.disabled=true;
-try{const id='owner_'+m,ref=db.ref('owners/'+id),o=(await ref.once('value')).val(),h=await hp(m,p);
-if(!o){if($('regBox').classList.contains('hidden')){$('regBox').classList.remove('hidden');$('ln').focus();return toast(t('newAcc'))}
+const id='owner_'+m,pw='tsv2-'+p+'-'+m,em=v=>m+(v>1?'.v'+v:'')+'@owners.tractorseva.app';
+const bad=()=>{const n=(f.n||0)+1;localStorage.setItem('tsf',JSON.stringify(n>=5?{n:0,until:Date.now()+300000}:{n}));toast(t('wrongP'),1)};
+try{
+const reg=(await db.ref('reg/'+m).once('value')).val();
+if(reg){try{await auth.signInWithEmailAndPassword(em(reg.v||1),pw)}catch(e){if(/too-many/.test(e.code))return toast(t('lock'),1);if(/invalid|wrong|not-found/.test(e.code))return bad();throw e}}
+else{let o=null;try{o=(await db.ref('owners/'+id).once('value')).val()}catch(e){}
+if(o){const h=await hp(m,p);if(!(o.pinHash?o.pinHash===h:o.pin===p))return bad();
+const iss=accessIssue(o);if(iss)return toast(t(iss),1);
+let cr;try{cr=await auth.createUserWithEmailAndPassword(em(1),pw)}catch(e){if(e.code==='auth/email-already-in-use'){try{cr=await auth.signInWithEmailAndPassword(em(1),pw)}catch(e2){return toast(t('er'),1)}}else throw e}
+const uid=cr.user.uid,up={uid,lastLogin:Date.now()};if(!o.expiresAt&&!o.lifetime)Object.assign(up,{expiresAt:Date.now()+15*864e5,status:'active'});
+await db.ref('owners/'+id).update(up);await db.ref('reg/'+m).set({uid,v:1})}
+else{if($('regBox').classList.contains('hidden')){$('regBox').classList.remove('hidden');$('ln').focus();return toast(t('newAcc'))}
 const name=$('ln').value.trim();if(!name)return toast(t('needN'),1);
-const rec={mobile:m,name,tractor:$('ltr').value.trim()||'Tractor',village:$('lv').value.trim(),createdAt:new Date().toISOString(),status:'active',expiresAt:Date.now()+15*864e5,lastLogin:Date.now()};if(h)rec.pinHash=h;else rec.pin=p;
-await ref.set(rec);toast(t('welcome'));owner={id,mobile:m,name,tractor:rec.tractor,village:rec.village,ph:h||p}}
-else{const ok=o.pinHash?o.pinHash===h:o.pin===p;
-if(!ok){const n=(f.n||0)+1;localStorage.setItem('tsf',JSON.stringify(n>=5?{n:0,until:Date.now()+300000}:{n}));return toast(t('wrongP'),1)}
-if(!o.pinHash&&h)ref.update({pinHash:h,pin:null});const bad=accessIssue(o);if(bad)return toast(t(bad),1);const up={lastLogin:Date.now()};if(!o.expiresAt&&!o.lifetime)Object.assign(up,{expiresAt:Date.now()+15*864e5,status:'active'});ref.update(up);
-owner={id,mobile:m,name:o.name,tractor:o.tractor||'Tractor',village:o.village||'',ph:h||p}}
+const cr=await auth.createUserWithEmailAndPassword(em(1),pw),uid=cr.user.uid;
+const rec={uid,mobile:m,name,tractor:$('ltr').value.trim()||'Tractor',village:$('lv').value.trim(),createdAt:new Date().toISOString(),status:'active',expiresAt:Date.now()+15*864e5,lastLogin:Date.now()};
+try{await db.ref('owners/'+id).set(rec);await db.ref('reg/'+m).set({uid,v:1})}catch(e){await cr.user.delete().catch(()=>{});throw e}
+toast(t('welcome'))}}
+const o2=(await db.ref('owners/'+id).once('value')).val();
+if(!o2){await auth.signOut();return toast(t('er'),1)}
+const iss2=accessIssue(o2);if(iss2){await auth.signOut();return toast(t(iss2),1)}
+const up2={lastLogin:Date.now()};if(!o2.expiresAt&&!o2.lifetime)Object.assign(up2,{expiresAt:Date.now()+15*864e5,status:'active'});db.ref('owners/'+id).update(up2).catch(()=>{});
+owner={id,mobile:m,name:o2.name,tractor:o2.tractor||'Tractor',village:o2.village||'',upi:o2.upi||''};
 localStorage.removeItem('tsf');saveSess();openApp()}
-catch(e){toast(t('er'),1)}finally{b.disabled=false}}
+catch(e){toast(t('er')+' ('+(e.code||e.message||'')+')',1)}finally{b.disabled=false}}
 const accessIssue=o=>o.status==='blocked'?'blocked':(!o.lifetime&&o.expiresAt&&Date.now()>o.expiresAt?'expired':'');
 const saveSess=()=>localStorage.setItem('ts_sess',JSON.stringify(owner));
-function out(f){if(f===true||confirm(t('lo'))){localStorage.removeItem('ts_sess');location.reload()}}
+function out(f){if(f===true||confirm(t('lo'))){localStorage.removeItem('ts_sess');Promise.resolve(auth.signOut()).finally(()=>location.reload())}}
 const head=()=>{$('hn').textContent=owner.name+' • '+owner.tractor+(owner.life?' • ♾️':'')+(owner.exp?' • ⏳'+Math.max(0,Math.ceil((owner.exp-Date.now())/864e5))+'d':'')};
 
 function openApp(){
 $('login').classList.add('hidden');$('app').classList.remove('hidden');ROOT=db.ref('tractorApp/'+owner.mobile);head();
 db.ref('owners/'+owner.id).on('value',s=>{const o=s.val();if(!o)return;owner.exp=o.lifetime?null:(o.expiresAt||null);owner.life=!!o.lifetime;owner.upi=o.upi||'';const bad=accessIssue(o);if(bad){localStorage.setItem('ts_msg',bad);out(true)}else{saveSess();head()}});
-try{const c=JSON.parse(localStorage.getItem('ts_c_'+owner.mobile)||'{}');clients=c.c||{};works=c.w||{};recalc()}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('ts_c_'+owner.mobile)||'{}');clients=c.c||{};works=c.w||{};overlay();recalc()}catch(e){}
 ROOT.child('clients').on('value',s=>{clients=s.val()||{};data()});
 ROOT.child('works').on('value',s=>{works=s.val()||{};data()});
-ROOT.child('expenses').on('value',s=>{expenses=s.val()||{};renderCur()});
+ROOT.child('expenses').on('value',s=>{expenses=s.val()||{};overlay();renderCur()});
 ROOT.child('rates').on('value',s=>{const v=s.val()||{};RC={};WT.forEach((k,i)=>{if(v['w'+i])RC[k]=v['w'+i]});if(cur==='set')rRC();if(!run&&!selC)typeCtx()});
-db.ref('.info/connected').on('value',s=>{const d=$('dot');d.textContent='● '+(s.val()?t('online'):t('offline'));d.className=s.val()?'text-emerald-700 font-bold':'text-red-600 font-bold'});
+db.ref('.info/connected').on('value',s=>{conn=!!s.val();upDot();if(conn)flush()});flush();setInterval(flush,20000);window.addEventListener('online',flush);
 try{run=JSON.parse(localStorage.getItem('ts_run_'+owner.mobile)||'null')}catch(e){}
-if(!run)ROOT.child('active').once('value').then(s=>{if(s.val()&&!run){run=s.val();run.pauseAt=run.pauseAt||null;showRun()}}).catch(()=>{});
+ROOT.child('active').on('value',s=>{const v=s.val();
+if(v){if(!run||(run.startMs===v.startMs&&!run.manual)){run=v;run.pauseAt=run.pauseAt||null;run.pausedMs=run.pausedMs||0;localStorage.setItem('ts_run_'+owner.mobile,JSON.stringify(run));showRun()}}
+else if(run&&!run.manual){ROOT.child('lastEnd').once('value').then(e=>{if(run&&!run.manual&&(e.val()||0)>=run.startMs){run=null;localStorage.removeItem('ts_run_'+owner.mobile);showRun()}else if(run&&!run.manual)saveRun()}).catch(()=>{})}});
 showPage('dash');showRun()}
 function recalc(){st={};for(const w of Object.values(works)){if(!w)continue;const s=st[w.clientId]||(st[w.clientId]={n:0,tot:0,paid:0,due:0,last:''});s.n++;s.tot+=w.totalAmount||0;s.paid+=w.paid||0;s.due+=w.pending||0;if((w.startTime||'')>s.last)s.last=w.startTime||'';if((w.pending||0)>0&&w.startTime&&(!s.old||w.startTime<s.old))s.old=w.startTime}}
-function data(){recalc();try{localStorage.setItem('ts_c_'+owner.mobile,JSON.stringify({c:clients,w:works}))}catch(e){}renderCur()}
+function data(){overlay();recalc();try{localStorage.setItem('ts_c_'+owner.mobile,JSON.stringify({c:clients,w:works}))}catch(e){}renderCur()}
 
 /* ---------- navigation / render ---------- */
 const R={dash:()=>rDash(),start:()=>rSug(),clients:()=>rClients(),works:()=>rWorks(),reports:()=>rReports()};
-function renderCur(){R[cur]&&R[cur]();if(drillD&&!$('drillM').classList.contains('hidden'))drill(drillD)}
+function renderCur(){R[cur]&&R[cur]();if(drillD&&!$('drillM').classList.contains('hidden'))drill(drillD);
+if(curC&&!$('clientM').classList.contains('hidden'))openClient(curC);
+if(lastB&&!$('billM').classList.contains('hidden')&&works[lastB.k])showBill(lastB.k)}
 function showPage(p){cur=p;document.querySelectorAll('.page').forEach(e=>e.classList.add('hidden'));$('p-'+p).classList.remove('hidden');
 document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
 if(p==='set'){$('sn').value=owner.name;$('st').value=owner.tractor;$('sp').value=owner.mobile;$('su').value=owner.upi||'';rRC()}
@@ -223,8 +241,8 @@ function rateCtx(keep){const ty=$('wType').value,m=$('rateMode').value;if(!keep|
 /* ---------- running work (survives refresh) ---------- */
 const elapsed=()=>run?Math.max(0,Math.floor(((run.pauseAt||Date.now())-run.startMs-run.pausedMs)/1000)):0;
 function calcAmt(s){const mi=Math.max(1,Math.round(s/60));return run.rateMode==='perMinute'?mi*run.rate:run.rateMode==='perHour'?Math.round(mi/60*run.rate):Math.round(run.rate*run.bigha)}
-function saveRun(){const j=JSON.stringify(run);localStorage.setItem('ts_run_'+owner.mobile,j);ROOT.child('active').set(JSON.parse(j)).catch(()=>{})}
-function clearRun(){run=null;localStorage.removeItem('ts_run_'+owner.mobile);ROOT.child('active').remove().catch(()=>{});showRun()}
+function saveRun(){const j=JSON.stringify(run);localStorage.setItem('ts_run_'+owner.mobile,j);W('set','active',JSON.parse(j))}
+function clearRun(){run=null;localStorage.removeItem('ts_run_'+owner.mobile);W('rm','active');showRun()}
 function showRun(){const on=!!run;$('startForm').classList.toggle('hidden',on);$('runBox').classList.toggle('hidden',!on);$('live').classList.toggle('hidden',!on);if(on){$('rcn').textContent=run.clientName+' • '+wt(run.workType);$('lc').textContent=run.clientName;$('pb').textContent=run.pauseAt?t('resume'):t('pause');tick()}}
 function tick(){if(!run)return;const s=elapsed(),a=fmt(calcAmt(s)),x=fT(s);$('rt').textContent=x;$('ra').textContent=a;$('lt2').textContent=x;$('la').textContent=a}
 setInterval(tick,1000);setInterval(()=>{if(owner&&owner.exp&&Date.now()>owner.exp){localStorage.setItem('ts_msg','expired');out(true)}},60000);document.addEventListener('visibilitychange',tick);
@@ -234,7 +252,7 @@ if(selC&&clients[selC])c=clients[selC];
 else if(newM){let name=$('nName').value.trim();const mobile=n10($('nMobile').value),id='c_'+mobile;if(!name||mobile.length!==10)return toast(t('needNM'),1);
 const ex=clients[id];if(ex&&(ex.name||'').trim().toLowerCase()!==name.toLowerCase()&&!confirm(t('sameMob').replace('{n}',ex.name)))name=ex.name;
 c={id,name,mobile,village:$('nVillage').value.trim()||(ex&&ex.village)||'',father:$('nFather').value.trim()||(ex&&ex.father)||'',createdAt:(ex&&ex.createdAt)||new Date().toISOString(),ownerId:owner.mobile};
-ROOT.child('clients/'+id).update(c).catch(()=>toast(t('er'),1))}
+W('upd','clients/'+id,c)}
 else return toast(t('selC'),1);
 const ty=$('wType').value,mode=$('rateMode').value,rate=parseFloat($('wRate').value)||0,bigha=parseFloat($('wBigha').value)||1;if(rate<=0)return toast(t('badRate'),1);
 localStorage.setItem('ts_r_'+ty+'|'+mode,rate);
@@ -245,9 +263,10 @@ function openEnd(){if(!run)return;const s=elapsed();$('endSum').innerHTML=`<p cl
 function calcP(){const a=Math.max(0,+$('fT').value||0),p=Math.max(0,+$('fP').value||0);$('fPend').textContent=fmt(Math.max(0,a-p))}
 function confirmWork(){if(!run)return;const s=elapsed(),total=Math.max(0,Math.round(+$('fT').value||0)),paid=Math.min(total,Math.max(0,Math.round(+$('fP').value||0))),pending=total-paid,now=new Date(run.endMs||Date.now());
 const rec={clientId:run.clientId,clientName:run.clientName,mobile:run.mobile,village:run.village,workType:run.workType,rateMode:run.rateMode,rate:run.rate,bigha:run.bigha,notes:run.notes,startTime:new Date(run.startMs).toISOString(),endTime:now.toISOString(),totalMinutes:Math.max(1,Math.round(s/60)),totalAmount:total,paid,pending,payMode:$('fM').value,status:pending===0?'PAID':'PENDING',confirmed:true,createdAt:now.toISOString(),date:day(now),ownerId:owner.mobile,ownerName:owner.name};
-const key=ROOT.child('works').push().key;ROOT.child('works/'+key).set(rec).catch(()=>toast(t('er'),1));bump(rec.clientId,pending);
+const key=ROOT.child('works').push().key;W('set','works/'+key,rec);
+if(!run.manual)W('set','lastEnd',run.startMs);
 clearRun();closeModal('endM');showBill(key,rec);toast(t('saved'))}
-function bump(cid,d){if(clients[cid])ROOT.child('clients/'+cid+'/totalDue').transaction(v=>Math.max(0,(v||0)+d))}
+function bump(){}
 
 /* ---------- payments ---------- */
 function payOpen(cid,key){const c=clients[cid];if(!c)return;payCtx={cid,key};const due=key?(works[key].pending||0):S(cid).due;$('pWho').textContent=c.name+(key?' • '+wt(works[key].workType):'');$('pDue').textContent=fmt(due);$('pA').value=due;openModal('payM')}
@@ -255,8 +274,8 @@ function payConfirm(){let amt=Math.round(+$('pA').value||0);if(amt<=0)return toa
 const list=Object.entries(works).filter(([k,w])=>w&&w.clientId===cid&&(w.pending||0)>0&&(!key||k===key)).sort((a,b)=>(a[1].startTime||'').localeCompare(b[1].startTime||''));
 const due=list.reduce((s,[k,w])=>s+w.pending,0);if(amt>due){amt=due;toast(t('over'))}
 let rem=amt,up={};for(const[k,w]of list){if(rem<=0)break;const p=Math.min(rem,w.pending),np=w.pending-p;rem-=p;up['works/'+k+'/paid']=(w.paid||0)+p;up['works/'+k+'/pending']=np;up['works/'+k+'/status']=np?'PENDING':'PAID';up['works/'+k+'/payments/'+db.ref().push().key]={amt:p,mode,at:new Date().toISOString()}}
-ROOT.update(up).then(()=>{bump(cid,-amt);toast(t('saved'))}).catch(()=>toast(t('er'),1));closeModal('payM')}
-function delWork(k){const w=works[k];if(!w||!confirm(t('delC')))return;ROOT.child('works/'+k).remove().then(()=>bump(w.clientId,-(w.pending||0))).catch(()=>toast(t('er'),1))}
+W('upd','',up);toast(t('saved'));closeModal('payM')}
+function delWork(k){const w=works[k];if(!w||!confirm(t('delC')))return;W('rm','works/'+k)}
 
 /* ---------- clients / works ---------- */
 function rClients(){const q=$('cs').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');['all','p'].forEach(x=>$('cf-'+x).classList.toggle('on',cFil===x));
@@ -284,11 +303,31 @@ var past=false,RC={};
 function togglePast(){past=!past;$('pastRow').classList.toggle('hidden',!past);$('pDate').value=day();$('pDate').max=day();$('sbI').textContent=past?'✅':'▶️';$('sbT').dataset.i18n=past?'savePast':'startN';$('sbT').textContent=t(past?'savePast':'startN')}
 function closeEnd(){if(run&&run.manual)run=null;closeModal('endM')}
 function rRC(){$('rcl').innerHTML=WT.map((k,i)=>{const r=RC[k]||{},m=r.mode||(k.startsWith('Irrigation')?'perHour':'perMinute');return `<div><p class="text-sm font-bold">${esc(wt(k))}</p><div class="grid grid-cols-2 gap-2"><select id="rm${i}" class="inp">${[['perMinute','perMin'],['perHour','perHr'],['perBigha','perB']].map(([a,b])=>`<option value="${a}" ${m===a?'selected':''}>${t(b)}</option>`).join('')}</select><input id="rr${i}" class="inp" type="number" inputmode="decimal" placeholder="₹" value="${r.rate||''}"></div></div>`}).join('')}
-function saveRC(){const o={};WT.forEach((k,i)=>{const r=parseFloat($('rr'+i).value);if(r>0)o['w'+i]={mode:$('rm'+i).value,rate:r}});ROOT.child('rates').set(o).then(()=>toast(t('saved'))).catch(()=>toast(t('er'),1))}
+function saveRC(){const o={};WT.forEach((k,i)=>{const r=parseFloat($('rr'+i).value);if(r>0)o['w'+i]={mode:$('rm'+i).value,rate:r}});W('set','rates',o);toast(t('saved'))}
 const ag=c=>S(c.id).old?Math.max(0,Math.floor((Date.now()-Date.parse(S(c.id).old))/864e5)):0;
 function agBar(){const b=[0,0,0];CL().forEach(c=>{const s=S(c.id);if(s.due>0)b[ag(c)>30?2:ag(c)>7?1:0]+=s.due});return `<div class="grid grid-cols-3 gap-2 text-center text-xs">${[['0–7d',0,'text-emerald-700'],['8–30d',1,'text-amber-700'],['30+d',2,'text-red-700']].map(([l,i,c])=>`<div class="rounded-xl bg-slate-50 p-2">${l}<br><b class="text-base ${c}">${fmt(b[i])}</b></div>`).join('')}</div>`}
 const upiLink=(am,tn)=>`upi://pay?pa=${encodeURIComponent(owner.upi)}&pn=${encodeURIComponent(owner.name)}&am=${Math.round(am)}&cu=INR&tn=${encodeURIComponent(tn)}`;
 function shareImg(id,nm){if(!window.html2canvas)return toast(t('er'),1);html2canvas($(id),{scale:2,backgroundColor:'#ffffff'}).then(cv=>cv.toBlob(async b=>{const f=new File([b],nm+'_'+Date.now()+'.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:owner.tractor});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click()}}catch(e){}})).catch(()=>toast(t('er'),1))}
+
+/* ---------- safe saving: phone-side queue (nothing is lost offline) ---------- */
+var booted=false,conn=false,fl=false;
+const QK=()=>'ts_q_'+owner.mobile,getQ=()=>{try{return JSON.parse(localStorage.getItem(QK())||'[]')}catch(e){return[]}};
+function setIn(o,p,v){const a=p.split('/');let c=o;for(let i=0;i<a.length-1;i++){if(typeof c[a[i]]!=='object'||c[a[i]]===null)c[a[i]]={};c=c[a[i]]}const k=a[a.length-1];if(v===null)delete c[k];else c[k]=v}
+function overlayOne(it){const R={clients,works,expenses},ok=p=>/^(clients|works|expenses)\//.test(p);
+if(it.op==='set'){if(ok(it.p))setIn(R,it.p,it.v)}else if(it.op==='rm'){if(ok(it.p))setIn(R,it.p,null)}
+else for(const k in(it.v||{})){const f=(it.p?it.p+'/':'')+k;if(ok(f))setIn(R,f,it.v[k])}}
+const overlay=()=>getQ().forEach(overlayOne);
+function upDot(){const d=$('dot'),n=getQ().length;d.textContent='● '+(conn?t('online'):t('offline'))+(n?' • ⏳'+n+' '+t('sync'):'');d.className=(conn&&!n?'text-emerald-700':'text-amber-600')+' font-bold'}
+function W(op,p,v){let q=getQ();if(op!=='upd')q=q.filter(x=>!(x.p===p&&x.op!=='upd'));q.push({id:Date.now()+'_'+Math.random().toString(36).slice(2),op,p,v:v===undefined?null:v});
+localStorage.setItem(QK(),JSON.stringify(q));
+if(p===''||/^(clients|works|expenses)\//.test(p)){overlayOne({op,p,v});recalc();try{localStorage.setItem('ts_c_'+owner.mobile,JSON.stringify({c:clients,w:works}))}catch(e){}renderCur()}
+upDot();flush()}
+const send=it=>{const r=it.p?ROOT.child(it.p):ROOT;return it.op==='set'?r.set(it.v):it.op==='rm'?r.remove():r.update(it.v)};
+async function flush(){if(fl||!ROOT)return;fl=true;
+try{for(;;){const q=getQ();if(!q.length)break;const it=q[0];
+try{await send(it)}catch(e){if(/permission/i.test((e&&(e.code||e.message))||'')){toast(t('er'),1)}else throw e}
+localStorage.setItem(QK(),JSON.stringify(getQ().filter(x=>x.id!==it.id)));upDot()}}catch(e){}
+fl=false}
 
 /* ---------- drill-down ---------- */
 var drillD=null;
@@ -328,19 +367,19 @@ if(ty||mode)rateCtx();else rateCtx(true);
 if(rt)$('wRate').value=rt[1];if(bg)$('wBigha').value=bg[1];
 toast('🎤 '+[c?c.name:name,mob,ty&&wt(ty),rt&&'₹'+rt[1]].filter(Boolean).join(' • '))}
 
+function collected(m){let s=0;for(const w of Object.values(works)){if(!w)continue;const ps=Object.values(w.payments||{}),pt=ps.reduce((x,p)=>x+(p.amt||0),0),init=Math.max(0,(w.paid||0)-pt);if((w.date||'').startsWith(m))s+=init;ps.forEach(p=>{if(day(new Date(p.at)).startsWith(m))s+=p.amt||0})}return s}
 /* ---------- reports / settings ---------- */
 function rReports(){const m=$('rm').value||day().slice(0,7),ws=Object.values(works).filter(w=>w&&(w.date||'').startsWith(m)),ex=Object.entries(expenses).filter(([k,e])=>e&&(e.date||'').startsWith(m));
 const E=ws.reduce((s,w)=>s+(w.totalAmount||0),0),X=ex.reduce((s,[k,e])=>s+(e.amount||0),0),P=Object.values(works).reduce((s,w)=>s+((w&&w.pending)||0),0);
-$('rk').innerHTML=K(t('earn'),fmt(E))+K(t('exp'),fmt(X),'text-red-700')+K(t('net'),fmt(E-X),E-X<0?'text-red-700':'text-emerald-700')+K(t('kP'),fmt(P));
+const C=collected(m);$('rk').innerHTML=K(t('earn'),fmt(E))+K(t('coll'),fmt(C),'text-emerald-700')+K(t('exp'),fmt(X),'text-red-700')+K(t('net'),fmt(C-X),C-X<0?'text-red-700':'text-emerald-700');
 const g={};ws.forEach(w=>g[w.workType]=(g[w.workType]||0)+(w.totalAmount||0));const gs=Object.entries(g).sort((a,b)=>b[1]-a[1]),mx=gs[0]?gs[0][1]:1;
 $('bw').innerHTML=gs.map(([k,v])=>`<div><div class="flex justify-between text-sm"><span>${esc(wt(k))}</span><b>${fmt(v)}</b></div><div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full" style="width:${Math.max(4,v/mx*100)}%;background:var(--g)"></div></div></div>`).join('')||`<p class="text-sm text-slate-500">${t('noW')}</p>`;
 $('el').innerHTML=ex.sort((a,b)=>(b[1].createdAt||'').localeCompare(a[1].createdAt||'')).map(([k,e])=>`<div class="flex justify-between items-center border-b py-1.5"><span>${esc(e.type)} ${e.note?'• '+esc(e.note):''} <span class="text-xs text-slate-400">${esc(e.date)}</span></span><span><b>${fmt(e.amount)}</b> <button class="px-2" onclick="delExp('${k}')" aria-label="Delete">🗑</button></span></div>`).join('')||`<p class="text-slate-500">${t('noE')}</p>`}
-function addExp(){const a=+$('eA').value||0;if(a<=0)return toast(t('badAmt'),1);ROOT.child('expenses').push().set({type:$('eT').value,amount:a,note:$('eN').value.trim(),date:day(),createdAt:new Date().toISOString(),ownerId:owner.mobile}).catch(()=>toast(t('er'),1));$('eA').value='';$('eN').value='';toast(t('saved'))}
-function delExp(k){if(confirm(t('delC').split('?')[0]+'?'))ROOT.child('expenses/'+k).remove()}
+function addExp(){const a=+$('eA').value||0;if(a<=0)return toast(t('badAmt'),1);W('set','expenses/'+ROOT.child('expenses').push().key,{type:$('eT').value,amount:a,note:$('eN').value.trim(),date:day(),createdAt:new Date().toISOString(),ownerId:owner.mobile});$('eA').value='';$('eN').value='';toast(t('saved'))}
+function delExp(k){if(confirm(t('delC').split('?')[0]+'?'))W('rm','expenses/'+k)}
 function saveSet(){const name=$('sn').value.trim();if(!name)return toast(t('needN'),1);owner.name=name;owner.tractor=$('st').value.trim()||owner.tractor;const u=$('su').value.trim().toLowerCase();if(u&&!/^[\w.\-]{2,}@[a-z]{2,}$/.test(u))return toast(t('badUpi'),1);owner.upi=u;
 db.ref('owners/'+owner.id).update({name:owner.name,tractor:owner.tractor,upi:owner.upi||null});ROOT.child('settings').set({owner:owner.name,tractor:owner.tractor,phone:owner.mobile});saveSess();head();toast(t('saved'))}
-async function changePin(){const p=$('np').value.trim();if(!/^\d{4}$/.test(p))return toast(t('badP'),1);const h=await hp(owner.mobile,p);
-await db.ref('owners/'+owner.id).update(h?{pinHash:h,pin:null}:{pin:p});owner.ph=h||p;saveSess();$('np').value='';toast(t('pinOk'))}
+async function changePin(){const p=$('np').value.trim();if(!/^\d{4}$/.test(p))return toast(t('badP'),1);try{await auth.currentUser.updatePassword('tsv2-'+p+'-'+owner.mobile);$('np').value='';toast(t('pinOk'))}catch(e){toast(e.code==='auth/requires-recent-login'?t('relogin'):t('er'),1)}}
 function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';let c='Date,Client,Mobile,Village,Work,Minutes,Total,Paid,Pending,Status\n';
 wSorted().forEach(([k,w])=>{c+=[w.date,w.clientName,w.mobile,w.village,w.workType,w.totalMinutes,w.totalAmount,w.paid,w.pending,w.status].map(q).join(',')+'\n'});
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+c],{type:'text/csv'}));a.download='Tractor_Seva_'+owner.mobile+'.csv';a.click()}
@@ -351,5 +390,5 @@ addMics();$('nMobile').addEventListener('input',()=>{const m=n10($('nMobile').va
 changeLang(L);try{owner=JSON.parse(localStorage.getItem('ts_sess')||'null')}catch(e){owner=null}
 const mg=localStorage.getItem('ts_msg');if(mg){localStorage.removeItem('ts_msg');setTimeout(()=>toast(t(mg),1),600)}
 if(owner&&owner.exp&&Date.now()>owner.exp){localStorage.removeItem('ts_sess');owner=null;toast(t('expired'),1)}
-if(owner&&owner.id){openApp();db.ref('owners/'+owner.id).once('value').then(s=>{const o=s.val();if(o&&o.pinHash&&owner.ph&&o.pinHash!==owner.ph)out(true)}).catch(()=>{})}else owner=null}
+auth.onAuthStateChanged(u=>{if(booted)return;booted=true;if(u&&owner&&owner.id)openApp();else{owner=null;localStorage.removeItem('ts_sess')}})}
 </script></body></html>
