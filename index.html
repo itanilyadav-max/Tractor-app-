@@ -166,18 +166,18 @@ const rec={mobile:m,name,tractor:$('ltr').value.trim()||'Tractor',village:$('lv'
 await ref.set(rec);toast(t('welcome'));owner={id,mobile:m,name,tractor:rec.tractor,village:rec.village,ph:h||p}}
 else{const ok=o.pinHash?o.pinHash===h:o.pin===p;
 if(!ok){const n=(f.n||0)+1;localStorage.setItem('tsf',JSON.stringify(n>=5?{n:0,until:Date.now()+300000}:{n}));return toast(t('wrongP'),1)}
-if(!o.pinHash&&h)ref.update({pinHash:h,pin:null});const bad=accessIssue(o);if(bad)return toast(t(bad),1);const up={lastLogin:Date.now()};if(!o.expiresAt)Object.assign(up,{expiresAt:Date.now()+15*864e5,status:'active'});ref.update(up);
+if(!o.pinHash&&h)ref.update({pinHash:h,pin:null});const bad=accessIssue(o);if(bad)return toast(t(bad),1);const up={lastLogin:Date.now()};if(!o.expiresAt&&!o.lifetime)Object.assign(up,{expiresAt:Date.now()+15*864e5,status:'active'});ref.update(up);
 owner={id,mobile:m,name:o.name,tractor:o.tractor||'Tractor',village:o.village||'',ph:h||p}}
 localStorage.removeItem('tsf');saveSess();openApp()}
 catch(e){toast(t('er'),1)}finally{b.disabled=false}}
-const accessIssue=o=>o.status==='blocked'?'blocked':(o.expiresAt&&Date.now()>o.expiresAt?'expired':'');
+const accessIssue=o=>o.status==='blocked'?'blocked':(!o.lifetime&&o.expiresAt&&Date.now()>o.expiresAt?'expired':'');
 const saveSess=()=>localStorage.setItem('ts_sess',JSON.stringify(owner));
 function out(f){if(f===true||confirm(t('lo'))){localStorage.removeItem('ts_sess');location.reload()}}
-const head=()=>{$('hn').textContent=owner.name+' • '+owner.tractor+(owner.exp?' • ⏳'+Math.max(0,Math.ceil((owner.exp-Date.now())/864e5))+'d':'')};
+const head=()=>{$('hn').textContent=owner.name+' • '+owner.tractor+(owner.life?' • ♾️':'')+(owner.exp?' • ⏳'+Math.max(0,Math.ceil((owner.exp-Date.now())/864e5))+'d':'')};
 
 function openApp(){
 $('login').classList.add('hidden');$('app').classList.remove('hidden');ROOT=db.ref('tractorApp/'+owner.mobile);head();
-db.ref('owners/'+owner.id).on('value',s=>{const o=s.val();if(!o)return;owner.exp=o.expiresAt||null;owner.upi=o.upi||'';const bad=accessIssue(o);if(bad){localStorage.setItem('ts_msg',bad);out(true)}else{saveSess();head()}});
+db.ref('owners/'+owner.id).on('value',s=>{const o=s.val();if(!o)return;owner.exp=o.lifetime?null:(o.expiresAt||null);owner.life=!!o.lifetime;owner.upi=o.upi||'';const bad=accessIssue(o);if(bad){localStorage.setItem('ts_msg',bad);out(true)}else{saveSess();head()}});
 try{const c=JSON.parse(localStorage.getItem('ts_c_'+owner.mobile)||'{}');clients=c.c||{};works=c.w||{};recalc()}catch(e){}
 ROOT.child('clients').on('value',s=>{clients=s.val()||{};data()});
 ROOT.child('works').on('value',s=>{works=s.val()||{};data()});
